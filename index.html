@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F5FBF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quotations">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Enquiries &amp; Quotations</title>
+<script src="config.js"></script>
+<script src="xlsx.js"></script>
+<style>
+:root{--bg:#F4F7FB;--card:#fff;--line:#DCE5F0;--line2:#E6EDF5;--text:#14233A;--muted:#4D5E75;--soft:#34465E;
+  --blue:#1F5FBF;--blue2:#174A96;--pale:#E8F0FB;--chip:#EEF3FA;--field:#C9D6E6;
+  --ok:#0B6B55;--okbg:#EAF6F1;--warn:#8A4B00;--warnbg:#FFF4E5;--bad:#9A4A00;--badbg:#FFF1E5;--err:#A12A2A;--errbg:#FBE6E6;
+  font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+a{color:var(--blue)}a:hover{color:var(--blue2)}
+button,input,select,textarea{font:inherit;color:var(--text)}
+input,select,textarea{background:#fff;border:1px solid var(--field);border-radius:9px;padding:10px 12px;min-width:0;width:100%}
+textarea{resize:vertical;field-sizing:content;min-height:calc(2lh + 22px);max-height:calc(8lh + 22px)}
+:is(button,input,select,textarea,a):focus-visible{outline:3px solid #8DB3EA;outline-offset:1px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px #D6E4F8}
+button{cursor:pointer;border-radius:9px;font-weight:600;padding:10px 16px;border:1px solid #BFD0E8;background:#fff;color:var(--blue);white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover{background:var(--blue2)}
+button.danger{color:var(--err);border-color:#E7B4B4}
+button.link{border:0;background:none;padding:6px 4px;color:var(--blue)}
+button.small{padding:6px 10px;font-size:13px}
+label.f{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
+label.f>:is(input,select,textarea){font-size:15px;font-weight:400;color:var(--text)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted)}.small{font-size:13px}.tiny{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--soft)}
+.pill.purchased{background:var(--blue);color:#fff}
+.pill.rejected,.pill.notsel{background:var(--badbg);color:var(--bad)}
+.pill.enquired{background:#F3EEFB;color:#5B3A99}
+.pill.open{background:var(--pale);color:var(--blue2)}
+.lowest{color:var(--ok);font-weight:700}
+.tag-low{display:block;font-size:12px;color:var(--ok);font-weight:600}
+
+/* Header */
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{max-width:1280px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--blue);display:grid;place-items:center;flex:none}
+.brand b{font-size:17px}
+nav.top{display:flex;gap:4px}
+nav.top a,nav.bottom a{text-decoration:none;color:var(--muted);font-weight:500}
+nav.top a{padding:8px 14px;border-radius:8px}
+nav.top a[aria-current=page]{background:var(--pale);color:var(--blue2);font-weight:600}
+.grow{flex:1 1 0}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:500;background:var(--okbg);color:var(--ok);white-space:nowrap}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.badge[data-state=pending],.badge[data-state=offline],.badge[data-state=saving],.badge[data-state=signin]{background:var(--warnbg);color:var(--warn)}
+.badge[data-state=error]{background:var(--errbg);color:var(--err)}
+#status{max-width:1280px;margin:0 auto;padding:8px 20px 0;font-size:14px;color:var(--muted)}
+#status:empty{display:none}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 40px}
+nav.bottom{display:none}
+.fab{display:none}
+
+/* Cards, lists, tables */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.kicker{font-size:12px;font-weight:600;color:var(--blue);letter-spacing:.04em;text-transform:uppercase}
+h1.title{font-size:25px;line-height:1.25;margin:3px 0 3px}
+h2.sub{font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12px;font-weight:600;color:var(--muted)}
+.stat .v{font-size:23px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:13px;color:var(--muted)}
+.stat.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.stat.blue .k,.stat.blue .d{color:#D6E4F8}
+.split{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.side{flex:1 1 300px;max-width:340px;padding:14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}
+.detail{flex:999 1 560px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:5px 11px;border-radius:999px;border:0;background:var(--chip);color:var(--soft);font-size:12px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--text);padding:11px 12px;border-radius:10px;border:1px solid var(--line2);background:#fff}
+.li:hover{border-color:#BFD0E8;color:var(--text)}
+.li[aria-current=true]{background:var(--pale);border:1.5px solid var(--blue)}
+.li b{font-weight:600}
+.li span{font-size:12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:clip}
+.t th,.t td{border-bottom:1px solid var(--line2);padding:11px 13px;text-align:left;vertical-align:top;font-size:14px}
+.t thead th{background:#F1F5FB;font-size:12px;font-weight:600;color:var(--muted);vertical-align:bottom}
+.t tbody tr:last-child>*{border-bottom:0}
+.t tfoot>tr>*{background:#F1F5FB;border-bottom:0;font-weight:700}
+.t tr.bought>*{background:#F3F7FD}
+.t td.low{background:var(--okbg)}
+.t .sub2{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.cell-btn{all:unset;cursor:pointer;display:block;border-radius:6px}
+.cell-btn:hover b,.cell-btn:hover .name{text-decoration:underline}
+.cell-btn:focus-visible{outline:3px solid #8DB3EA}
+.add-cell{color:var(--blue);font-size:13px;font-weight:600}
+.qcards{display:none;flex-direction:column;gap:10px}
+.qcard{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.qcard.bought{border:1.5px solid var(--blue)}
+.qline{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.empty{padding:22px 18px;color:var(--muted);text-align:center}
+.notice{background:var(--warnbg);border:1px solid #F2D9A8;color:#6B3D00;border-radius:12px;padding:12px 14px;font-size:13px}
+.hero{max-width:520px;margin:40px auto;padding:28px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.fileicon{width:38px;height:46px;flex:none;border-radius:6px;background:var(--pale);color:var(--blue);font-size:11px;font-weight:700;display:grid;place-items:center}
+.frow{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.frow+.frow{border-top:1px solid var(--line2)}
+.frow .grow{min-width:0}
+.frow .name{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.seg{display:flex;border:1px solid var(--field);border-radius:9px;overflow:hidden;background:#fff}
+.seg label{position:relative;flex:1;text-align:center;font-size:13px;color:var(--soft);cursor:pointer;border-left:1px solid var(--line)}
+.seg label:first-child{border-left:0}
+.seg input,.pills input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0;padding:0}
+.seg span{display:block;padding:9px 4px}
+.seg input:checked+span{background:var(--blue);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid #8DB3EA;outline-offset:-3px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills label{position:relative;cursor:pointer}
+.pills span{display:block;padding:7px 12px;border-radius:999px;border:1px solid var(--field);background:#fff;font-size:13px}
+.pills input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.pills input:focus-visible+span{outline:3px solid #8DB3EA}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:12px;font-weight:600;color:var(--muted);padding:0;margin-bottom:6px}
+.choice{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.choice:has(input:checked){border:1.5px solid var(--blue);background:var(--pale)}
+.choice input{width:18px;height:18px;accent-color:var(--blue);margin:0;flex:none}
+.choice .grow{min-width:0}
+
+/* Dialogs */
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);color:inherit;box-shadow:0 20px 60px #14233A40}
+dialog::backdrop{background:#14233A73}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dh{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:17px;flex:1}
+.dh h2:focus{outline:none}
+.db{padding:16px 18px;display:flex;flex-direction:column;gap:13px;overflow:auto}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.df .grow{flex:1}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.err{color:var(--err);font-size:14px}
+.err:empty{display:none}
+.okmsg{color:var(--ok);font-size:14px;font-weight:600}
+.okmsg:empty{display:none}
+.filebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.filebox select{flex:1 1 220px;width:0;min-width:0;text-overflow:ellipsis}
+.filefield{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.filefield>label{font-size:12px;font-weight:600;color:var(--muted)}
+.db>*{min-width:0}
+dialog{overflow-x:hidden}
+.x{border:0;background:none;padding:8px;color:var(--text)}
+
+/* Phones */
+@media (max-width:899px){
+  .bar{padding:8px 14px}
+  nav.top,#newTop{display:none}
+  .brand b{font-size:16px}
+  .badge{font-size:12px;padding:4px 10px}
+  #signOut{padding:7px 9px}
+  main{padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+  #status{padding:8px 14px 0}
+  nav.bottom{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;font-size:12px}
+  nav.bottom a[aria-current=page]{color:var(--blue);font-weight:600}
+  .fab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:11;width:56px;height:56px;border-radius:50%;
+    border:0;background:var(--blue);color:#fff;padding:0;box-shadow:0 4px 14px #1F5FBF66}
+  .split{display:block}
+  .side{position:static;max-width:none;max-height:none}
+  .split[data-detail=true] .side{display:none}
+  .split[data-detail=false] .detail{display:none}
+  h1.title{font-size:21px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:12px}
+  .stat .v{font-size:19px}
+  .stat .d{font-size:12px}
+  .bar{gap:8px}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .wide-only{display:none!important}
+  .qcards{display:flex}
+  dialog{width:100vw;max-width:100vw;max-height:calc(100dvh - env(safe-area-inset-top));margin:auto 0 0;border-radius:16px 16px 0 0}
+  dialog form{max-height:calc(100dvh - env(safe-area-inset-top))}
+  .df{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+@media (min-width:900px){.narrow-only{display:none!important}}
+@media (max-width:520px){.wide-text{display:none}}
+@media (max-width:420px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}.three>:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:no-preference){.li,.cell-btn{transition:border-color .15s}}
+</style>
+
+<header>
+ <div class="bar">
+  <a class="brand" href="#/items">
+   <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
+   <b><span class="wide-text">Enquiries &amp; </span>Quotations</b>
+  </a>
+  <nav class="top" aria-label="Sections">
+   <a href="#/items" data-nav="items">Items</a>
+   <a href="#/enquiries" data-nav="enquiries">Enquiries</a>
+   <a href="#/vendors" data-nav="vendors">Vendors</a>
+   <a href="#/pdfs" data-nav="pdfs">PDFs</a>
+  </nav>
+  <span class="grow"></span>
+  <span id="fileState" class="badge" role="status" hidden></span>
+  <button type="button" class="small" id="syncNow" hidden>Sync now</button>
+  <button type="button" class="small primary" id="signIn" hidden>Sign in with Microsoft</button>
+  <button type="button" class="small" id="signOut" aria-label="Sign out" title="Sign out" hidden><svg class="narrow-only" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="wide-only">Sign out</span></button>
+  <button type="button" class="primary" id="newTop" data-action="newQuote" hidden>+ New quotation</button>
+ </div>
+</header>
+<p id="status" role="status">Loading…</p>
+<main id="view"></main>
+<nav class="bottom" aria-label="Sections" id="bottomNav" hidden>
+ <a href="#/items" data-nav="items"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Items</a>
+ <a href="#/enquiries" data-nav="enquiries"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/></svg>Enquiries</a>
+ <a href="#/vendors" data-nav="vendors"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9l2-5h12l2 5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg>Vendors</a>
+ <a href="#/pdfs" data-nav="pdfs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>PDFs</a>
+</nav>
+<button type="button" class="fab" id="fab" data-action="newQuote" aria-label="New quotation" title="New quotation" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<input type="file" id="pickFile" accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx" hidden>
+<input type="file" id="takePhoto" accept="image/*" capture="environment" hidden>
+
+<!-- New / edit quotation -->
+<dialog id="quoteDialog" aria-labelledby="qTitle">
+ <form id="quoteForm" novalidate>
+  <div class="dh"><h2 id="qTitle" tabindex="-1">New quotation</h2><button type="button" class="x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+   <label class="f">Enquiry<input id="qEnquiry" list="enquiryList" autocomplete="off" maxlength="200" placeholder="e.g. Office network upgrade – Dec 2026"></label>
+   <label class="f">Item<input id="qItem" list="itemList" autocomplete="off" maxlength="200" placeholder="e.g. 24-port Gigabit Managed Switch"></label>
+   <div class="two">
+    <label class="f">Category<input id="qCategory" list="categoryList" autocomplete="off" maxlength="80" placeholder="Network"></label>
+    <label class="f">Specs / model<input id="qSpecs" autocomplete="off" maxlength="200"></label>
+   </div>
+   <label class="f">Vendor<input id="qVendor" list="vendorList" autocomplete="off" maxlength="200"></label>
+   <div class="three">
+    <label class="f">Date<input id="qDate" type="date"></label>
+    <label class="f">Qty<input id="qQty" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label class="f">Rate per unit (₹)<input id="qRate" type="number" min="0" step="any" inputmode="decimal"></label>
+   </div>
+   <div class="two">
+    <label class="f">Unit<input id="qUnit" list="unitList" autocomplete="off" maxlength="30" placeholder="Nos"></label>
+    <label class="f">Status<select id="qStatus"><option>Enquired</option><option>Quoted</option><option>Purchased</option><option>Not selected</option><option>Rejected</option></select></label>
+   </div>
+   <fieldset>
+    <legend>GST</legend>
+    <div class="seg" id="qGst">
+     <label><input type="radio" name="gst" value="Incl."><span>Incl.</span></label>
+     <label><input type="radio" name="gst" value="0%"><span>None</span></label>
+     <label><input type="radio" name="gst" value="5%"><span>+5%</span></label>
+     <label><input type="radio" name="gst" value="12%"><span>+12%</span></label>
+     <label><input type="radio" name="gst" value="18%"><span>+18%</span></label>
+     <label><input type="radio" name="gst" value="28%"><span>+28%</span></label>
+    </div>
+    <p class="tiny muted" id="qTotal" style="margin-top:6px"></p>
+   </fieldset>
+   <fieldset>
+    <legend>How did the rate come?</legend>
+    <div class="pills" id="qVia">
+     <label><input type="radio" name="via" value="Phone"><span>Phone</span></label>
+     <label><input type="radio" name="via" value="WhatsApp"><span>WhatsApp</span></label>
+     <label><input type="radio" name="via" value="Email"><span>Email</span></label>
+     <label><input type="radio" name="via" value="Visit"><span>Visit</span></label>
+     <label><input type="radio" name="via" value="Online"><span>Online</span></label>
+    </div>
+   </fieldset>
+   <div class="filefield">
+    <label for="qFile">Quotation PDF</label>
+    <div class="filebox">
+     <select id="qFile"></select>
+     <button type="button" class="small" data-upload="qFile" data-kind="quote">Upload</button>
+     <button type="button" class="small" data-photo="qFile" data-kind="quote">Take photo</button>
+    </div>
+    <span class="tiny" id="qFileOpen"></span>
+   </div>
+   <label class="f">Warranty, delivery, remarks<textarea id="qTerms" rows="2" maxlength="1000"></textarea></label>
+   <div id="qBought" class="stack" style="gap:13px" hidden>
+    <div class="two">
+     <label class="f">Final rate per unit (₹)<input id="qFinal" type="number" min="0" step="any" inputmode="decimal"></label>
+     <label class="f">Purchase date<input id="qBoughtOn" type="date"></label>
+    </div>
+    <div class="filefield">
+     <label for="qBill">Bill / invoice</label>
+     <div class="filebox">
+      <select id="qBill"></select>
+      <button type="button" class="small" data-upload="qBill" data-kind="bill">Upload</button>
+      <button type="button" class="small" data-photo="qBill" data-kind="bill">Take photo</button>
+     </div>
+    </div>
+   </div>
+   <p class="okmsg" id="qSaved" role="status"></p>
+   <p class="err" id="qError" role="alert"></p>
+  </div>
+  <div class="df">
+   <button type="button" class="danger" id="qDelete">Delete</button>
+   <span class="grow"></span>
+   <button type="submit" id="qAnother">Save &amp; add vendor</button>
+   <button type="submit" class="primary" id="qSave">Save</button>
+  </div>
+ </form>
+</dialog>
+
+<!-- Mark as purchased -->
+<dialog id="buyDialog" aria-labelledby="bTitle">
+ <form id="buyForm" novalidate>
+  <div class="dh"><h2 id="bTitle" tabindex="-1">Mark as purchased</h2><button type="button" class="x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+   <p class="small muted" id="bWhat"></p>
+   <label class="f" id="bItemWrap">Item<select id="bItem"></select></label>
+   <fieldset><legend>Bought from</legend><div class="stack" style="gap:8px" id="bChoices"></div></fieldset>
+   <div class="two">
+    <label class="f">Final rate per unit (₹)<input id="bFinal" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label class="f">Purchase date<input id="bDate" type="date"></label>
+   </div>
+   <p class="tiny" id="bDiff"></p>
+   <div class="filefield">
+    <label for="bBill">Bill / invoice (optional)</label>
+    <div class="filebox">
+     <select id="bBill"></select>
+     <button type="button" class="small" data-upload="bBill" data-kind="bill">Upload</button>
+     <button type="button" class="small" data-photo="bBill" data-kind="bill">Take photo</button>
+    </div>
+   </div>
+   <p class="tiny muted">The other quotes stay saved for future reference and are marked “Not selected”.</p>
+   <p class="err" id="bError" role="alert"></p>
+  </div>
+  <div class="df"><span class="grow"></span><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save purchase</button></div>
+ </form>
+</dialog>
+
+<!-- Vendor -->
+<dialog id="vendorDialog" aria-labelledby="vTitle">
+ <form id="vendorForm" novalidate>
+  <div class="dh"><h2 id="vTitle" tabindex="-1">Vendor</h2><button type="button" class="x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+   <label class="f">Vendor name<input id="vName" maxlength="200" autocomplete="off"></label>
+   <div class="two">
+    <label class="f">Contact person<input id="vContact" maxlength="120" autocomplete="off"></label>
+    <label class="f">Phone<input id="vPhone" type="tel" maxlength="60" autocomplete="off"></label>
+   </div>
+   <div class="two">
+    <label class="f">Email<input id="vEmail" type="email" maxlength="160" autocomplete="off"></label>
+    <label class="f">GSTIN<input id="vGstin" maxlength="20" autocomplete="off"></label>
+   </div>
+   <label class="f">Address<textarea id="vAddress" rows="2" maxlength="500"></textarea></label>
+   <label class="f">Supplies<input id="vSupplies" maxlength="200" autocomplete="off" placeholder="Network, CCTV, computers"></label>
+   <label class="f">Remarks<textarea id="vNotes" rows="2" maxlength="1000"></textarea></label>
+   <p class="err" id="vError" role="alert"></p>
+  </div>
+  <div class="df"><span class="grow"></span><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save</button></div>
+ </form>
+</dialog>
+
+<!-- Enquiry -->
+<dialog id="enquiryDialog" aria-labelledby="eTitle">
+ <form id="enquiryForm" novalidate>
+  <div class="dh"><h2 id="eTitle" tabindex="-1">Enquiry</h2><button type="button" class="x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+   <label class="f">Enquiry name<input id="eName" maxlength="200" autocomplete="off" placeholder="e.g. Office network upgrade – Dec 2026"></label>
+   <div class="two">
+    <label class="f">Started<input id="eStarted" type="date"></label>
+    <label class="f">Status<select id="eStatus"><option>Open</option><option>Comparing quotes</option><option>Purchased</option><option>On hold</option><option>Closed</option></select></label>
+   </div>
+   <label class="f">Notes<textarea id="eNotes" rows="3" maxlength="2000"></textarea></label>
+   <p class="err" id="eError" role="alert"></p>
+  </div>
+  <div class="df"><span class="grow"></span><button type="button" data-close>Cancel</button><button type="submit" class="primary">Save</button></div>
+ </form>
+</dialog>
+
+<!-- Link a file to a quotation -->
+<dialog id="linkDialog" aria-labelledby="lTitle">
+ <form id="linkForm" novalidate>
+  <div class="dh"><h2 id="lTitle" tabindex="-1">Link file</h2><button type="button" class="x" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+   <p class="small" id="lFile"></p>
+   <label class="f">Find the quotation<input id="lSearch" type="search" autocomplete="off" placeholder="Vendor, item or enquiry"></label>
+   <fieldset><legend>Quotation</legend><div class="stack" style="gap:8px" id="lChoices"></div></fieldset>
+   <p class="err" id="lError" role="alert"></p>
+  </div>
+  <div class="df"><button type="button" id="lNew">New quotation with this file</button><span class="grow"></span><button type="submit" class="primary">Link</button></div>
+ </form>
+</dialog>
+
+<datalist id="enquiryList"></datalist><datalist id="itemList"></datalist><datalist id="categoryList"></datalist>
+<datalist id="vendorList"></datalist><datalist id="unitList"><option value="Nos"><option value="Box"><option value="Metre"><option value="Set"><option value="Kg"><option value="Litre"></datalist>
+
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const utf8=new TextEncoder();
+const excelType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const STATUSES=['Enquired','Quoted','Purchased','Not selected','Rejected'];
+const esc=text=>String(text??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const norm=text=>String(text??'').trim().toLowerCase().replace(/\s+/g,' ');
+const blank=value=>value===null||value===undefined||value==='';
+const same=(a,b)=>blank(a)&&blank(b) || (typeof a==='number'||typeof b==='number' ? Number(a)===Number(b)&&!blank(a)&&!blank(b) : String(a??'')===String(b??''));
+const inr=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const inr2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=value=>blank(value)||!Number.isFinite(Number(value))?'':'₹'+(Number.isInteger(Math.round(Number(value)*100)/100)?inr.format(Number(value)):inr2.format(Number(value)));
+const rupees=value=>money(Math.round(Number(value)));
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const showDate=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?m[3]+' '+MONTHS[m[2]-1]+' '+m[1]:(iso||'');};
+const shortDate=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?m[3]+' '+MONTHS[m[2]-1]+(m[1]===today().slice(0,4)?'':' '+m[1]):(iso||'');};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const status=message=>{get('status').textContent=message;};
+const unsupported=message=>{throw new Error(message);};
+const statusClass=s=>({purchased:'purchased',rejected:'rejected','not selected':'notsel',enquired:'enquired',open:'open','comparing quotes':'open'}[norm(s)]||'');
+const statusPill=s=>s?'<span class="pill '+statusClass(s)+'">'+(norm(s)==='purchased'?'✓ ':'')+esc(s)+'</span>':'';
+const enc=encodeURIComponent;
+const folderName=()=>String(CONFIG.FILE_PATH||'').split('/').filter(Boolean).slice(0,-1).join(' › ')||'OneDrive';
+
+// ---------------------------------------------------------------------------
+// Data: the workbook's rows, and this device's changes waiting for OneDrive
+// ---------------------------------------------------------------------------
+let db=null;            // {quotes, vendors, enquiries, extra, otherTabs}
+let base=null;          // OneDrive copy this device has: {itemId, parentId, name, eTag, cTag, bytes, backupDay}
+let pending=[];         // changes not yet saved to OneDrive
+let uploads=[];         // files waiting to be uploaded: {key, name, blob, size, added}
+let folderFiles=[];     // files in the workbook's OneDrive folder: {id, name, size, webUrl, modified}
+let busyRebuilding=false;
+
+function hash(text) {
+  let value=0x811c9dc5;
+  for (const char of text) value=Math.imul(value^char.codePointAt(0),0x01000193);
+  return (value>>>0).toString(36);
+}
+const newId=prefix=>prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// Rows typed in Excel have no ID yet. They get one made from their contents, so every
+// device gives the same row the same ID; it is written to the file at the next save.
+function assignIds(data) {
+  for (const sheet of ['quotes','vendors','enquiries']) {
+    const seen=new Set(), counts=new Map();
+    for (const record of data[sheet]) {
+      if (record.id && !seen.has(record.id)) {seen.add(record.id);continue;}
+      const {row,id,extra,...fields}=record;
+      const key=sheet+JSON.stringify(Object.keys(fields).sort().map(k=>[k,fields[k]]))+(id||'');
+      const n=(counts.get(key)||0)+1;
+      counts.set(key,n);
+      let made='x'+hash(key)+(n>1?'-'+n:'');
+      while (seen.has(made)) made+='x';
+      record.id=made;
+      seen.add(made);
+    }
+  }
+}
+function gstRate(gst) {
+  const m=/^(\d+(?:\.\d+)?)\s*%?$/.exec(String(gst??'').trim());
+  return m ? Number(m[1])/100 : 0;
+}
+// Price of one unit including GST, used to compare vendors fairly.
+const usable=quote=>norm(quote.status)!=='rejected';
+function unitPrice(quote,useFinal=false) {
+  const rate=useFinal && !blank(quote.finalRate) ? quote.finalRate : quote.rate;
+  if (blank(rate)) return null;
+  return Number(rate)*(1+gstRate(quote.gst));
+}
+function totalOf(quote) {
+  const unit=unitPrice(quote);
+  if (unit===null) return null;
+  const qty=blank(quote.qty) ? 1 : Number(quote.qty);
+  return Math.round(unit*qty*100)/100;
+}
+function applyChange(change) {
+  // Returns the names of fields that could not be applied (changed on another device).
+  const list=db[change.sheet];
+  if (!list) unsupported('Unknown change.');
+  const index=list.findIndex(record=>record.id===change.id);
+  if (change.type==='delete') {
+    if (index>=0) list.splice(index,1);
+    return [];
+  }
+  let record=list[index];
+  const skipped=[];
+  if (!record) {
+    if (change.before) return ['*'];
+    record={id:change.id,extra:{}};
+    list.push(record);
+    Object.assign(record,change.fields);
+  } else {
+    for (const [field,value] of Object.entries(change.fields)) {
+      if (same(record[field],value)) continue;
+      if (change.before && field in change.before && !same(record[field],change.before[field])) {skipped.push(field);continue;}
+      record[field]=value;
+    }
+  }
+  if (change.sheet==='quotes') record.total=totalOf(record);
+  return skipped;
+}
+function describeChange(change,fields) {
+  const record=change.before||change.fields||{};
+  const what=change.sheet==='quotes' ? '“'+(record.item||'quotation')+'” from '+(record.vendor||'a vendor')
+    : '“'+(record.name||change.sheet)+'”';
+  return (change.type==='delete'?'Deleting ':'Change to ')+what+(fields&&!fields.includes('*')?' ('+fields.join(', ')+')':'');
+}
+function userChanges(changes) {
+  if (busyRebuilding) {status('Syncing with OneDrive. Try again in a moment.');return false;}
+  for (const change of changes) applyChange(change);
+  pending.push(...changes);
+  savePending();
+  render();
+  showSyncState();
+  scheduleSync(1500);
+  return true;
+}
+function putChange(sheet,record,fields) {
+  // Only the fields that really change, with their old values to detect edits made elsewhere.
+  if (!record) return {type:'put',sheet,id:newId(sheet[0]),fields,before:null};
+  const changed={}, before={};
+  for (const [field,value] of Object.entries(fields)) {
+    if (same(record[field],value)) continue;
+    changed[field]=value;
+    before[field]=record[field]??null;
+  }
+  if (!Object.keys(changed).length) return null;
+  before.item=record.item;before.vendor=record.vendor;before.name=record.name;
+  return {type:'put',sheet,id:record.id,fields:changed,before};
+}
+async function rebuild(bytes,changes) {
+  const data=await EQXlsx.read(bytes);
+  assignIds(data);
+  for (const quote of data.quotes) quote.total=totalOf(quote);
+  db=data;
+  const kept=[], skipped=[];
+  for (const change of changes) {
+    let fields;
+    try {fields=applyChange(change);}
+    catch(error) {skipped.push(describeChange(change)+' ('+error.message.replace(/\.$/,'')+')');continue;}
+    if (!fields.length) {kept.push(change);continue;}
+    skipped.push(describeChange(change,fields));
+    if (fields.includes('*')) continue;
+    const rest={...change,fields:{...change.fields}};
+    for (const field of fields) delete rest.fields[field];
+    if (Object.keys(rest.fields).length) kept.push(rest);
+  }
+  render();
+  return {kept,skipped};
+}
+async function withRebuildLock(task) {
+  busyRebuilding=true;
+  try {return await task();} finally {busyRebuilding=false;}
+}
+function exportWorkbook() {
+  return EQXlsx.write(db);
+}
+
+// ---------------------------------------------------------------------------
+// What the screens show, worked out from the rows
+// ---------------------------------------------------------------------------
+function byDateDesc(a,b) {return String(b.date||'').localeCompare(String(a.date||''));}
+function items() {
+  const map=new Map();
+  for (const quote of db.quotes) {
+    const key=norm(quote.item);
+    if (!key) continue;
+    if (!map.has(key)) map.set(key,{key,quotes:[]});
+    map.get(key).quotes.push(quote);
+  }
+  for (const item of map.values()) {
+    item.quotes.sort(byDateDesc);
+    const latest=item.quotes[0];
+    item.name=latest.item.trim();
+    item.category=item.quotes.find(q=>q.category)?.category||'';
+    item.specs=item.quotes.find(q=>q.specs)?.specs||'';
+    item.unit=item.quotes.find(q=>q.unit)?.unit||'';
+    item.latest=latest.date||'';
+    const priced=item.quotes.filter(q=>unitPrice(q)!==null&&usable(q));
+    item.lowest=priced.reduce((best,q)=>!best||unitPrice(q)<unitPrice(best)?q:best,null);
+    item.bought=item.quotes.filter(q=>norm(q.status)==='purchased').sort((a,b)=>String(b.purchaseDate||b.date||'').localeCompare(String(a.purchaseDate||a.date||'')));
+    item.vendors=new Set(item.quotes.map(q=>norm(q.vendor)).filter(Boolean)).size;
+  }
+  return [...map.values()].sort((a,b)=>String(b.latest).localeCompare(String(a.latest))||a.name.localeCompare(b.name));
+}
+function enquiries() {
+  const map=new Map();
+  const add=(name,record)=>{
+    const key=norm(name);
+    if (!map.has(key)) map.set(key,{key,name:String(name||'').trim()||'Without an enquiry',record:null,quotes:[]});
+    const entry=map.get(key);
+    if (record) entry.record=record;
+    return entry;
+  };
+  for (const record of db.enquiries) if (norm(record.name)) add(record.name,record);
+  for (const quote of db.quotes) add(quote.enquiry).quotes.push(quote);
+  for (const entry of map.values()) {
+    const dates=entry.quotes.map(q=>q.date).filter(Boolean).sort();
+    entry.started=entry.record?.started||dates[0]||'';
+    entry.latest=dates[dates.length-1]||entry.started;
+    entry.items=new Set(entry.quotes.map(q=>norm(q.item)).filter(Boolean)).size;
+    entry.vendors=new Set(entry.quotes.map(q=>norm(q.vendor)).filter(Boolean)).size;
+    const bought=new Set(entry.quotes.filter(q=>norm(q.status)==='purchased').map(q=>norm(q.item)));
+    entry.status=entry.record?.status || (!entry.quotes.length?'Open':bought.size&&bought.size>=entry.items?'Purchased':'Comparing quotes');
+  }
+  return [...map.values()].sort((a,b)=>Number(!a.key)-Number(!b.key)||String(b.latest).localeCompare(String(a.latest)));
+}
+function vendors() {
+  const map=new Map();
+  const add=(name,record)=>{
+    const key=norm(name);
+    if (!map.has(key)) map.set(key,{key,name:String(name).trim(),record:null,quotes:[]});
+    const entry=map.get(key);
+    if (record) {entry.record=record;entry.name=String(record.name).trim();}
+    return entry;
+  };
+  for (const record of db.vendors) if (norm(record.name)) add(record.name,record);
+  for (const quote of db.quotes) if (norm(quote.vendor)) add(quote.vendor).quotes.push(quote);
+  for (const entry of map.values()) {
+    entry.quotes.sort(byDateDesc);
+    entry.latest=entry.quotes[0]?.date||'';
+    entry.bought=entry.quotes.filter(q=>norm(q.status)==='purchased').length;
+  }
+  return [...map.values()].sort((a,b)=>String(b.latest).localeCompare(String(a.latest))||a.name.localeCompare(b.name));
+}
+// Files named in the workbook, by lower-case name.
+function linkedNames() {
+  const names=new Map();
+  for (const quote of db.quotes) for (const name of [quote.file,quote.billFile]) {
+    if (!name) continue;
+    const key=norm(name);
+    if (!names.has(key)) names.set(key,[]);
+    names.get(key).push(quote);
+  }
+  return names;
+}
+function fileLink(name,label) {
+  if (!name) return '';
+  const file=folderFiles.find(f=>norm(f.name)===norm(name));
+  const text=esc(label||name);
+  if (file?.webUrl) return '<a href="'+esc(file.webUrl)+'" target="_blank" rel="noopener">'+text+'</a>';
+  if (uploads.some(u=>norm(u.name)===norm(name))) return '<span class="muted" title="Waiting to upload">'+text+' (waiting to upload)</span>';
+  return '<button type="button" class="link small" data-action="openFile" data-name="'+esc(name)+'" style="padding:0">'+text+'</button>';
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+// ---------------------------------------------------------------------------
+let route={view:'items'}, itemSearch='', itemCategory='', vendorSearch='', pdfMode='unlinked';
+function parseRoute() {
+  const [view,...rest]=location.hash.replace(/^#\/?/,'').split('/');
+  const arg=rest.length?decodeURIComponent(rest.join('/')):null;
+  const views={items:'items',item:'items',enquiries:'enquiries',enquiry:'enquiries',vendors:'vendors',vendor:'vendors',pdfs:'pdfs'};
+  route={view:views[view]||'items',page:view||'items',arg};
+}
+function setNav() {
+  for (const link of document.querySelectorAll('[data-nav]')) {
+    if (link.dataset.nav===route.view) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+  }
+}
+function render() {
+  setNav();
+  const ready=Boolean(db);
+  get('bottomNav').hidden=!ready;
+  get('fab').hidden=!ready;
+  get('newTop').hidden=!ready;
+  if (!ready) {renderWelcome();return;}
+  fillLists();
+  const view=get('view');
+  const scrollY=window.scrollY;
+  if (route.view==='items') view.innerHTML=itemsView();
+  else if (route.view==='enquiries') view.innerHTML=route.page==='enquiry'?enquiryView(route.arg):enquiriesView();
+  else if (route.view==='vendors') view.innerHTML=route.page==='vendor'?vendorView(route.arg):vendorsView();
+  else view.innerHTML=pdfsView();
+  if (keepScroll) window.scrollTo(0,scrollY);
+  keepScroll=false;
+  restoreFocus();
+}
+let keepScroll=false, focusAfter=null;
+function restoreFocus() {
+  if (!focusAfter) return;
+  const element=document.querySelector(focusAfter.selector);
+  if (element) {element.focus();if (focusAfter.caret!==undefined && element.setSelectionRange) element.setSelectionRange(focusAfter.caret,focusAfter.caret);}
+  focusAfter=null;
+}
+function renderWelcome() {
+  const view=get('view');
+  if (!CONFIG.CLIENT_ID) {
+    view.innerHTML='<div class="card hero"><h1 class="title">Setup needed</h1><p class="muted">This app is not connected to Microsoft yet. Add the Application (client) ID to <b>config.js</b>, as described in SETUP.md.</p></div>';
+  } else if (needsSignIn) {
+    view.innerHTML='<div class="card hero"><span class="logo" style="width:56px;height:56px;border-radius:14px" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>'+
+      '<h1 class="title">Enquiries &amp; Quotations</h1><p class="muted">Vendor rates, quotations and purchases, kept in <b>'+esc(CONFIG.FILE_PATH)+'</b> in your OneDrive.</p>'+
+      '<button type="button" class="primary" data-action="signIn">Sign in with Microsoft</button></div>';
+  } else view.innerHTML='<div class="empty">Opening the workbook from OneDrive…</div>';
+}
+function fillLists() {
+  const options=(id,values)=>{
+    const list=[...new Map(values.filter(v=>norm(v)).map(v=>[norm(v),String(v).trim()])).values()].sort((a,b)=>a.localeCompare(b));
+    const html=list.map(v=>'<option value="'+esc(v)+'">').join('');
+    if (get(id).dataset.html!==html) {get(id).innerHTML=html;get(id).dataset.html=html;}
+  };
+  options('enquiryList',[...db.enquiries.map(e=>e.name),...db.quotes.map(q=>q.enquiry)]);
+  options('itemList',db.quotes.map(q=>q.item));
+  options('categoryList',['Network','Electrical','Computers','Audio / Video','Furniture','Stationery',...db.quotes.map(q=>q.category)]);
+  options('vendorList',[...db.vendors.map(v=>v.name),...db.quotes.map(q=>q.vendor)]);
+}
+function emptyState(text,button) {
+  return '<div class="card empty"><p>'+text+'</p>'+(button?'<p style="margin-top:12px">'+button+'</p>':'')+'</div>';
+}
+
+// Items: search on the left, the chosen item's rates on the right
+function itemsView() {
+  const all=items();
+  if (!all.length) return emptyState('No quotations yet. Add the first vendor rate you received.','<button type="button" class="primary" data-action="newQuote">+ New quotation</button>');
+  const categories=[...new Set(all.map(i=>i.category).filter(Boolean))].sort();
+  const words=norm(itemSearch).split(' ').filter(Boolean);
+  const shown=all.filter(item=>(!itemCategory||item.category===itemCategory) && words.every(word=>
+    norm([item.name,item.specs,item.category,...item.quotes.map(q=>q.vendor+' '+q.enquiry)].join(' ')).includes(word)));
+  const selectedKey=route.page==='item'?norm(route.arg):null;
+  const wide=matchMedia('(min-width:900px)').matches;
+  const selected=all.find(i=>i.key===selectedKey) || (wide?shown[0]:null);
+  const list=shown.map(item=>{
+    const note=item.bought.length?'bought '+money(item.bought[0].finalRate??item.bought[0].rate):item.lowest?'lowest '+money(item.lowest.rate):'enquired';
+    return '<a class="li" href="#/item/'+enc(item.key)+'"'+(selected?.key===item.key?' aria-current="true"':'')+'><b>'+esc(item.name)+'</b><span>'+
+      esc([item.category,item.quotes.length+' quote'+(item.quotes.length===1?'':'s'),note].filter(Boolean).join(' · '))+'</span></a>';
+  }).join('')||'<p class="muted small">No items match.</p>';
+  return '<div class="split" data-detail="'+Boolean(route.page==='item'&&selected)+'">'+
+    '<aside class="card side" aria-label="Items">'+
+     '<label class="f">Search items<input type="search" id="itemSearch" value="'+esc(itemSearch)+'" placeholder="switch, cable, vendor…" autocomplete="off"></label>'+
+     (categories.length?'<div class="chips" role="group" aria-label="Category"><button type="button" data-action="category" data-value="" aria-pressed="'+!itemCategory+'">All</button>'+
+       categories.map(c=>'<button type="button" data-action="category" data-value="'+esc(c)+'" aria-pressed="'+(itemCategory===c)+'">'+esc(c)+'</button>').join('')+'</div>':'')+
+     '<div class="list">'+list+'</div>'+
+    '</aside>'+
+    '<section class="detail">'+(selected?itemDetail(selected):'')+'</section></div>';
+}
+function itemDetail(item) {
+  const latestEnquiry=item.quotes[0]?.enquiry||'';
+  const lowest=item.lowest, last=item.bought[0];
+  const prices=item.quotes.filter(usable).map(q=>unitPrice(q)).filter(v=>v!==null);
+  const rows=item.quotes.map(q=>{
+    const bought=norm(q.status)==='purchased', low=lowest&&q===lowest;
+    const incl=unitPrice(q);
+    return '<tr'+(bought?' class="bought"':'')+'>'+
+      '<td>'+esc(shortDate(q.date))+'<span class="sub2">'+esc((q.date||'').slice(0,4))+'</span></td>'+
+      '<th scope="row"><button type="button" class="cell-btn" data-action="editQuote" data-id="'+esc(q.id)+'"><span class="name" style="font-weight:600">'+esc(q.vendor||'—')+'</span>'+
+        '<span class="sub2">'+esc([q.via,q.enquiry].filter(Boolean).join(' · '))+'</span></button></th>'+
+      '<td class="num"><b>'+(money(q.rate)||'—')+'</b>'+(incl!==null&&gstRate(q.gst)?'<span class="sub2">'+money(incl)+' incl.</span>':'')+(low&&prices.length>1?'<span class="tag-low">Lowest</span>':'')+'</td>'+
+      '<td>'+esc(q.gst==='Incl.'?'incl.':q.gst&&q.gst!=='0%'?'+'+q.gst:q.gst==='0%'?'none':'')+'</td>'+
+      '<td class="small">'+esc(q.terms||'').replace(/\n/g,'<br>')+'</td>'+
+      '<td>'+statusPill(q.status)+(bought&&!blank(q.finalRate)?'<span class="sub2" style="color:var(--blue2);font-weight:600;margin-top:4px">Final '+money(q.finalRate)+'</span>':'')+'</td>'+
+      '<td class="small">'+(fileLink(q.file)||'<span class="muted">No PDF</span>')+'</td></tr>';
+  }).join('');
+  const cards=item.quotes.map(q=>{
+    const bought=norm(q.status)==='purchased', low=lowest&&q===lowest&&prices.length>1;
+    return '<div class="card qcard'+(bought?' bought':'')+'"><div class="qline"><button type="button" class="cell-btn" data-action="editQuote" data-id="'+esc(q.id)+'" style="min-width:0">'+
+      '<span class="name" style="font-weight:600;display:block">'+esc(q.vendor||'—')+'</span><span class="tiny muted">'+esc([shortDate(q.date),q.via,q.gst==='Incl.'?'GST incl.':q.gst&&q.gst!=='0%'?'+'+q.gst+' GST':''].filter(Boolean).join(' · '))+'</span></button>'+
+      '<div class="num"><div style="font-weight:700;font-size:17px">'+(money(q.rate)||'—')+'</div>'+(low?'<span class="tag-low">Lowest</span>':'')+'</div></div>'+
+      (q.terms?'<div class="tiny muted">'+esc(q.terms)+'</div>':'')+
+      '<div class="qline" style="align-items:center">'+(bought&&!blank(q.finalRate)?'<span class="pill purchased">✓ Purchased · final '+money(q.finalRate)+'</span>':statusPill(q.status))+
+      '<span class="small">'+(q.file?fileLink(q.file,'Open PDF'):'')+'</span></div></div>';
+  }).join('');
+  const history=item.bought.map(q=>'<span><b>'+money(q.finalRate??q.rate)+'</b> · '+esc(q.vendor)+' · '+esc(showDate(q.purchaseDate||q.date))+'</span>').join('');
+  return '<div class="stack">'+
+    '<a href="#/items" class="narrow-only small" style="text-decoration:none;font-weight:600">← All items</a>'+
+    '<div class="between"><div style="min-width:0"><div class="kicker">'+esc(item.category||'Item')+'</div><h1 class="title">'+esc(item.name)+'</h1>'+
+      '<div class="muted small">'+esc([item.specs,item.unit].filter(Boolean).join(' · '))+'</div></div>'+
+      '<div class="row"><button type="button" data-action="newQuote" data-item="'+esc(item.key)+'" data-enquiry="'+esc(latestEnquiry)+'">+ Add vendor rate</button>'+
+      '<button type="button" class="primary" data-action="buy" data-item="'+esc(item.key)+'" data-enquiry="'+esc(latestEnquiry)+'">Mark as purchased</button></div></div>'+
+    '<div class="stats">'+
+      '<div class="card stat"><div class="k">Lowest quote</div><div class="v">'+(lowest?money(lowest.rate):'—')+'</div><div class="d">'+(lowest?esc(lowest.vendor+' · '+showDate(lowest.date))+(gstRate(lowest.gst)?' · '+money(unitPrice(lowest))+' incl. GST':''):'No rates yet')+'</div></div>'+
+      '<div class="card stat blue"><div class="k">Last purchased</div><div class="v">'+(last?money(last.finalRate??last.rate):'Not yet')+'</div><div class="d">'+(last?esc(last.vendor+' · '+showDate(last.purchaseDate||last.date)):'Mark a quote as purchased')+'</div></div>'+
+      '<div class="card stat wide-only"><div class="k">Quotes received</div><div class="v">'+item.vendors+' vendor'+(item.vendors===1?'':'s')+'</div><div class="d">'+(prices.length>1?'Range '+money(Math.min(...item.quotes.filter(q=>!blank(q.rate)).map(q=>q.rate)))+' – '+money(Math.max(...item.quotes.filter(q=>!blank(q.rate)).map(q=>q.rate))):item.quotes.length+' quote'+(item.quotes.length===1?'':'s'))+'</div></div>'+
+    '</div>'+
+    '<div class="scroll wide-only"><table class="t" style="min-width:820px"><thead><tr><th scope="col" style="width:9%">Date</th><th scope="col" style="width:21%">Vendor</th><th scope="col" class="num" style="width:13%">Rate / unit</th>'+
+      '<th scope="col" style="width:7%">GST</th><th scope="col" style="width:18%">Terms</th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:18%">Quotation</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="qcards">'+cards+'</div>'+
+    (history?'<div class="card pad stack" style="gap:8px"><h2 class="sub">Purchases of this item</h2><div class="row small" style="gap:8px 26px">'+history+'</div></div>':'')+
+  '</div>';
+}
+
+// Enquiries
+function enquiriesView() {
+  const all=enquiries();
+  const cards=all.map(e=>'<a class="li" href="#/enquiry/'+enc(e.key||'-')+'"><b>'+esc(e.name)+'</b><span>'+
+    esc([e.items+' item'+(e.items===1?'':'s'),e.vendors+' vendor'+(e.vendors===1?'':'s'),e.started?'started '+showDate(e.started):''].filter(Boolean).join(' · '))+'</span>'+
+    '<span style="margin-top:4px">'+statusPill(e.status)+'</span></a>').join('');
+  return '<div class="stack"><div class="between"><h1 class="title">Enquiries</h1><button type="button" data-action="newEnquiry">+ New enquiry</button></div>'+
+    (all.length?'<div class="list">'+cards+'</div>':emptyState('No enquiries yet. An enquiry groups the items you are asking several vendors about, such as “Office network upgrade”.'))+'</div>';
+}
+function enquiryView(arg) {
+  const key=arg==='-'?'':norm(arg);
+  const entry=enquiries().find(e=>e.key===key);
+  if (!entry) return emptyState('This enquiry is not in the workbook any more.','<a href="#/enquiries">All enquiries</a>');
+  const itemKeys=[...new Set(entry.quotes.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(q=>norm(q.item)).filter(Boolean))];
+  const quotedItems=v=>new Set(entry.quotes.filter(q=>norm(q.vendor)===v&&usable(q)).map(q=>norm(q.item))).size;
+  const vendorKeys=[...new Set(entry.quotes.map(q=>norm(q.vendor)).filter(Boolean))].sort((a,b)=>quotedItems(b)-quotedItems(a)||a.localeCompare(b));
+  const latest=(i,v)=>entry.quotes.filter(q=>norm(q.item)===i&&norm(q.vendor)===v).sort(byDateDesc)[0];
+  const anyQuote=key=>entry.quotes.find(q=>norm(q.item)===key);
+  const vendorInfo=vendorKeys.map(v=>{
+    const quotes=entry.quotes.filter(q=>norm(q.vendor)===v).sort(byDateDesc);
+    const file=quotes.find(q=>q.file)?.file;
+    return {key:v,name:quotes[0].vendor,date:quotes[0].date,file,total:0,count:0};
+  });
+  let best=0, bestParts=new Map(), anyRate=false;
+  const body=itemKeys.map(i=>{
+    const first=anyQuote(i);
+    const qty=Math.max(...entry.quotes.filter(q=>norm(q.item)===i).map(q=>blank(q.qty)?1:Number(q.qty)));
+    const cellsQ=vendorKeys.map(v=>latest(i,v));
+    const prices=cellsQ.map(q=>q&&usable(q)?unitPrice(q):null);
+    const valid=prices.filter(p=>p!==null);
+    const min=valid.length?Math.min(...valid):null;
+    if (min!==null) {
+      anyRate=true;
+      const at=prices.indexOf(min);
+      best+=cellsQ[at].total??min*qty;
+      const vendor=vendorInfo[at].name;
+      bestParts.set(vendor,[...(bestParts.get(vendor)||[]),first.item]);
+    }
+    const tds=cellsQ.map((q,index)=>{
+      if (!q) return '<td class="num"><button type="button" class="cell-btn add-cell" data-action="newQuote" data-enquiry="'+esc(entry.name)+'" data-item="'+esc(i)+'" data-vendor="'+esc(vendorInfo[index].name)+'">+ add rate</button></td>';
+      if (q.total!==null) {vendorInfo[index].total+=q.total;vendorInfo[index].count++;}
+      const low=min!==null&&prices[index]===min&&valid.length>1;
+      const bought=norm(q.status)==='purchased';
+      const gst=q.gst==='Incl.'?'incl. GST':gstRate(q.gst)?'+'+q.gst+' GST':'';
+      return '<td class="num'+(low?' low':'')+'"><button type="button" class="cell-btn" data-action="editQuote" data-id="'+esc(q.id)+'">'+
+        '<b'+(low?' class="lowest"':'')+'>'+(money(q.rate)||'—')+'</b><span class="sub2"'+(low?' style="color:var(--ok)"':'')+'>'+esc([low?'Lowest':'',gst].filter(Boolean).join(' · '))+'</span>'+
+        (bought?'<span class="pill purchased" style="margin-top:4px">✓ '+money(q.finalRate??q.rate)+'</span>':norm(q.status)==='rejected'?'<span class="sub2">rejected</span>':'')+'</button></td>';
+    }).join('');
+    return '<tr><th scope="row"><a href="#/item/'+enc(i)+'" style="font-weight:600;text-decoration:none;color:var(--text)">'+esc(first.item)+'</a>'+
+      (first.specs?'<span class="sub2">'+esc(first.specs)+'</span>':'')+'</th><td class="num">'+esc(inr.format(qty))+'</td>'+tds+'</tr>';
+  }).join('');
+  const width=vendorKeys.length?Math.floor(62/vendorKeys.length):62;
+  const head='<tr><th scope="col" style="width:30%">Item</th><th scope="col" class="num" style="width:8%">Qty</th>'+
+    vendorInfo.map(v=>'<th scope="col" class="num" style="width:'+width+'%"><a href="#/vendor/'+enc(v.key)+'" style="color:var(--text);text-decoration:none;font-size:13px;font-weight:700">'+esc(v.name)+'</a>'+
+      '<span class="sub2">'+esc(shortDate(v.date))+(v.file?' · '+fileLink(v.file,'PDF'):'')+'</span></th>').join('')+'</tr>';
+  const foot='<tr><th scope="row">Total (qty × rate, incl. GST)</th><td><br></td>'+vendorInfo.map(v=>'<td class="num">'+(v.count?rupees(v.total):'—')+
+    (v.count&&v.count<itemKeys.length?'<span class="sub2">'+v.count+' of '+itemKeys.length+' items</span>':'')+'</td>').join('')+'</tr>';
+  const record=entry.record;
+  return '<div class="stack">'+
+    '<div class="between"><div style="min-width:0"><a href="#/enquiries" class="small" style="text-decoration:none;font-weight:600">← All enquiries</a>'+
+      '<h1 class="title">'+esc(entry.name)+'</h1><div class="row small muted" style="gap:8px">'+statusPill(entry.status)+
+      '<span>'+esc([entry.started?'Started '+showDate(entry.started):'',entry.items+' item'+(entry.items===1?'':'s'),entry.vendors+' vendor'+(entry.vendors===1?'':'s'),'rates per unit'].filter(Boolean).join(' · '))+'</span></div></div>'+
+      '<div class="row"><button type="button" data-action="newQuote" data-enquiry="'+esc(entry.key?entry.name:'')+'">+ Add rate</button>'+
+      (entry.key?'<button type="button" data-action="editEnquiry" data-name="'+esc(entry.name)+'">Edit enquiry</button>':'')+'</div></div>'+
+    (itemKeys.length?'<div class="scroll"><table class="t" style="min-width:'+(380+vendorKeys.length*150)+'px"><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div>'
+      :emptyState('No rates in this enquiry yet.','<button type="button" class="primary" data-action="newQuote" data-enquiry="'+esc(entry.name)+'">+ Add the first rate</button>'))+
+    '<div class="grid2">'+
+      (anyRate&&vendorKeys.length>1?'<div class="card pad stack" style="gap:6px"><div class="tiny muted" style="font-weight:600">If each item is bought from its lowest vendor</div>'+
+        '<div style="font-size:23px;font-weight:700">'+rupees(best)+' <span class="small muted" style="font-weight:500">incl. GST</span></div>'+
+        '<div class="small" style="color:var(--soft)">'+[...bestParts].map(([v,list])=>'<b>'+esc(v)+'</b>: '+esc(list.join(', '))).join(' · ')+'</div></div>':'')+
+      (entry.key?'<div class="card pad stack" style="gap:8px"><div class="tiny muted" style="font-weight:600">Notes</div><div class="small" style="white-space:pre-wrap;color:var(--soft)">'+
+        (record?.notes?esc(record.notes):'<span class="muted">No notes yet.</span>')+'</div>'+
+        '<div class="row">'+(itemKeys.length?'<button type="button" class="primary" data-action="buy" data-enquiry="'+esc(entry.name)+'">Mark items as purchased</button>':'')+
+        '<button type="button" class="link" data-action="editEnquiry" data-name="'+esc(entry.name)+'">Edit notes</button></div></div>':'')+
+    '</div></div>';
+}
+
+// Vendors
+function vendorsView() {
+  const all=vendors();
+  const words=norm(vendorSearch).split(' ').filter(Boolean);
+  const shown=all.filter(v=>words.every(w=>norm([v.name,v.record?.contact,v.record?.phone,v.record?.supplies].join(' ')).includes(w)));
+  const list=shown.map(v=>'<a class="li" href="#/vendor/'+enc(v.key)+'"><b>'+esc(v.name)+'</b><span>'+
+    esc([v.record?.phone,v.record?.supplies,v.quotes.length+' quote'+(v.quotes.length===1?'':'s'),v.bought?v.bought+' purchase'+(v.bought===1?'':'s'):''].filter(Boolean).join(' · '))+'</span></a>').join('');
+  return '<div class="stack"><div class="between"><h1 class="title">Vendors</h1><button type="button" data-action="newVendor">+ New vendor</button></div>'+
+    (all.length?'<label class="f" style="max-width:420px">Search vendors<input type="search" id="vendorSearch" value="'+esc(vendorSearch)+'" autocomplete="off" placeholder="Name, phone, what they supply"></label>'+
+      '<div class="list">'+(list||'<p class="muted small">No vendors match.</p>')+'</div>'
+      :emptyState('No vendors yet. Vendors are added when you enter their rates, or here.'))+'</div>';
+}
+function vendorView(arg) {
+  const entry=vendors().find(v=>v.key===norm(arg));
+  if (!entry) return emptyState('This vendor is not in the workbook any more.','<a href="#/vendors">All vendors</a>');
+  const r=entry.record||{};
+  const info=[
+    r.contact?['Contact',esc(r.contact)]:null,
+    r.phone?['Phone','<a href="tel:'+esc(r.phone.replace(/[^\d+]/g,''))+'">'+esc(r.phone)+'</a>']:null,
+    r.email?['Email','<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>']:null,
+    r.gstin?['GSTIN',esc(r.gstin)]:null,
+    r.address?['Address','<span style="white-space:pre-wrap">'+esc(r.address)+'</span>']:null,
+    r.supplies?['Supplies',esc(r.supplies)]:null,
+    r.notes?['Remarks','<span style="white-space:pre-wrap">'+esc(r.notes)+'</span>']:null,
+  ].filter(Boolean);
+  const rows=entry.quotes.map(q=>'<tr><td>'+esc(showDate(q.date))+'</td><th scope="row"><button type="button" class="cell-btn" data-action="editQuote" data-id="'+esc(q.id)+'"><span class="name" style="font-weight:600">'+esc(q.item)+'</span>'+
+    '<span class="sub2">'+esc(q.enquiry||'')+'</span></button></th><td class="num"><b>'+(money(q.rate)||'—')+'</b>'+(q.gst?'<span class="sub2">'+esc(q.gst==='Incl.'?'incl. GST':'+'+q.gst)+'</span>':'')+'</td>'+
+    '<td>'+statusPill(q.status)+(norm(q.status)==='purchased'&&!blank(q.finalRate)?'<span class="sub2">Final '+money(q.finalRate)+'</span>':'')+'</td><td class="small">'+(fileLink(q.file)||'<span class="muted">—</span>')+'</td></tr>').join('');
+  return '<div class="stack"><div class="between"><div><a href="#/vendors" class="small" style="text-decoration:none;font-weight:600">← All vendors</a><h1 class="title">'+esc(entry.name)+'</h1>'+
+    '<div class="small muted">'+entry.quotes.length+' quote'+(entry.quotes.length===1?'':'s')+(entry.bought?' · '+entry.bought+' purchase'+(entry.bought===1?'':'s'):'')+'</div></div>'+
+    '<div class="row"><button type="button" data-action="newQuote" data-vendor="'+esc(entry.name)+'">+ Add rate</button><button type="button" data-action="editVendor" data-name="'+esc(entry.name)+'">Edit details</button></div></div>'+
+    '<div class="card pad">'+(info.length?'<dl style="margin:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 18px">'+info.map(([k,v])=>'<dt class="small muted" style="font-weight:600">'+k+'</dt><dd style="margin:0;overflow-wrap:anywhere">'+v+'</dd>').join('')+'</dl>'
+      :'<p class="muted small">No contact details yet. <button type="button" class="link small" data-action="editVendor" data-name="'+esc(entry.name)+'">Add phone, email, address</button></p>')+'</div>'+
+    (rows?'<div class="scroll"><table class="t" style="min-width:640px"><thead><tr><th scope="col" style="width:14%">Date</th><th scope="col" style="width:36%">Item</th><th scope="col" class="num" style="width:16%">Rate</th><th scope="col" style="width:16%">Status</th><th scope="col" style="width:18%">Quotation</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'')+
+  '</div>';
+}
+
+// PDFs and other files in the OneDrive folder
+const extension=name=>(/\.([a-z0-9]+)$/i.exec(name||'')?.[1]||'').toUpperCase();
+const sizeText=bytes=>bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';
+function pdfsView() {
+  const linked=linkedNames();
+  const files=folderFiles.slice().sort((a,b)=>String(b.modified).localeCompare(String(a.modified)));
+  const unlinked=files.filter(f=>!linked.has(norm(f.name)));
+  const shown=pdfMode==='unlinked'?unlinked:files;
+  const row=f=>{
+    const uses=linked.get(norm(f.name))||[];
+    const what=uses.length?esc(uses[0].vendor+' · '+(uses.length>1?uses.length+' rows':uses[0].item)):'added '+esc(showDate(String(f.modified).slice(0,10)))+' · '+sizeText(f.size);
+    return '<div class="frow"><span class="fileicon" aria-hidden="true">'+esc(extension(f.name).slice(0,4)||'FILE')+'</span><div class="grow"><div class="name">'+esc(f.name)+'</div><div class="tiny muted">'+what+'</div></div>'+
+      '<a href="'+esc(f.webUrl)+'" target="_blank" rel="noopener" class="small" style="font-weight:600;text-decoration:none;padding:8px 4px">Open</a>'+
+      (uses.length?'':'<button type="button" class="small" data-action="linkFile" data-name="'+esc(f.name)+'">Link</button>')+'</div>';
+  };
+  const waiting=uploads.map(u=>'<div class="frow"><span class="fileicon" aria-hidden="true">'+esc(extension(u.name).slice(0,4)||'FILE')+'</span><div class="grow"><div class="name">'+esc(u.name)+'</div><div class="tiny muted">waiting to upload · '+sizeText(u.size)+'</div></div></div>').join('');
+  return '<div class="stack" style="max-width:760px">'+
+    '<div class="between"><div><h1 class="title">Quotation PDFs</h1><div class="small muted">OneDrive › '+esc(folderName())+'</div></div>'+
+    '<div class="row"><button type="button" class="primary" data-upload="" data-kind="folder">Upload file</button><button type="button" data-photo="" data-kind="folder">Take photo</button>'+
+      '<button type="button" class="link" data-action="refreshFiles">Refresh</button></div></div>'+
+    '<div class="seg" role="group" aria-label="Show" style="max-width:420px"><label><input type="radio" name="pdfMode" value="unlinked"'+(pdfMode==='unlinked'?' checked':'')+'><span>Not linked yet ('+unlinked.length+')</span></label>'+
+      '<label><input type="radio" name="pdfMode" value="all"'+(pdfMode==='all'?' checked':'')+'><span>All files ('+files.length+')</span></label></div>'+
+    (waiting?'<div class="card">'+waiting+'</div>':'')+
+    (pdfMode==='unlinked'&&unlinked.length?'<p class="notice">These files are in the folder but no quotation points to them yet. Tap <b>Link</b> to attach one to a quotation.</p>':'')+
+    (shown.length?'<div class="card">'+shown.map(row).join('')+'</div>':emptyState(needsSignIn?'Sign in to see the files in the OneDrive folder.':
+      pdfMode==='unlinked'?'Every file in the folder is linked to a quotation.':'No files in the folder yet. Upload a quotation PDF or take a photo of one.'))+
+    '<p class="tiny muted">You can also copy PDFs into the folder <b>'+esc(folderName())+'</b> on your computer; they show here after the next sync.</p>'+
+  '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Quotation window
+// ---------------------------------------------------------------------------
+let editing=null;
+const radioValue=name=>document.querySelector('input[name='+name+']:checked')?.value||'';
+const setRadio=(name,value)=>{for (const input of document.querySelectorAll('input[name='+name+']')) input.checked=input.value===value;};
+const numberValue=id=>{const text=get(id).value.trim();return text===''?null:Number(text);};
+function fileOptions(select,current) {
+  const names=[...uploads.map(u=>({name:u.name,label:u.name+' (waiting to upload)'})),
+    ...folderFiles.slice().sort((a,b)=>String(b.modified).localeCompare(String(a.modified))).map(f=>({name:f.name,label:f.name}))];
+  if (current && !names.some(n=>norm(n.name)===norm(current))) names.unshift({name:current,label:current+(folderFiles.length?' (not found in the folder)':'')});
+  get(select).innerHTML='<option value="">No file</option>'+names.map(n=>'<option value="'+esc(n.name)+'">'+esc(n.label)+'</option>').join('');
+  get(select).value=current||'';
+}
+function openQuote(record=null,preset={}) {
+  if (!db) return;
+  editing=record;
+  const q=record||{};
+  const item=preset.item?items().find(i=>i.key===norm(preset.item)):null;
+  get('qTitle').textContent=record?'Edit quotation':'New quotation';
+  get('qEnquiry').value=q.enquiry??preset.enquiry??'';
+  get('qItem').value=q.item??item?.name??preset.item??'';
+  get('qCategory').value=q.category??item?.category??'';
+  get('qSpecs').value=q.specs??item?.specs??'';
+  get('qVendor').value=q.vendor??preset.vendor??'';
+  get('qDate').value=/^\d{4}-\d{2}-\d{2}$/.test(q.date||'')?q.date:today();
+  const sameEnquiry=item?.quotes.find(x=>norm(x.enquiry)===norm(preset.enquiry)&&!blank(x.qty));
+  get('qQty').value=q.qty??sameEnquiry?.qty??'';
+  get('qRate').value=q.rate??'';
+  get('qUnit').value=q.unit??item?.unit??'';
+  get('qStatus').value=q.status&&STATUSES.includes(q.status)?q.status:record?'Quoted':'Quoted';
+  if (q.status && !STATUSES.includes(q.status)) {get('qStatus').insertAdjacentHTML('beforeend','<option data-extra>'+esc(q.status)+'</option>');get('qStatus').value=q.status;}
+  setRadio('gst',q.gst??'18%');
+  setRadio('via',q.via??'');
+  get('qTerms').value=q.terms??'';
+  get('qFinal').value=q.finalRate??'';
+  get('qBoughtOn').value=/^\d{4}-\d{2}-\d{2}$/.test(q.purchaseDate||'')?q.purchaseDate:'';
+  fileOptions('qFile',q.file??preset.file??'');
+  fileOptions('qBill',q.billFile??'');
+  get('qDelete').hidden=!record;
+  get('qAnother').hidden=Boolean(record);
+  get('qSaved').textContent='';get('qError').textContent='';
+  quoteUpdated();
+  get('quoteDialog').showModal();
+  (record?get('qTitle'):!get('qEnquiry').value?get('qEnquiry'):!get('qItem').value?get('qItem'):get('qVendor')).focus();
+}
+function quoteUpdated() {
+  const bought=get('qStatus').value==='Purchased';
+  get('qBought').hidden=!bought;
+  if (bought && !get('qBoughtOn').value) get('qBoughtOn').value=today();
+  const draft={rate:numberValue('qRate'),qty:numberValue('qQty'),gst:radioValue('gst')};
+  const total=totalOf(draft);
+  get('qTotal').textContent=total===null?'':'Total for '+inr.format(blank(draft.qty)?1:draft.qty)+': '+money(total)+(gstRate(draft.gst)?' incl. GST':draft.gst==='Incl.'?' (GST included)':'');
+  const file=get('qFile').value, found=folderFiles.find(f=>norm(f.name)===norm(file));
+  get('qFileOpen').innerHTML=found?'<a href="'+esc(found.webUrl)+'" target="_blank" rel="noopener">Open '+esc(found.name)+'</a>':'';
+}
+for (const id of ['qRate','qQty','qStatus','qFile']) get(id).addEventListener('input',quoteUpdated);
+get('qGst').addEventListener('change',quoteUpdated);
+get('qItem').addEventListener('change',()=>{
+  const item=items().find(i=>i.key===norm(get('qItem').value));
+  if (!item) return;
+  if (!get('qCategory').value) get('qCategory').value=item.category;
+  if (!get('qSpecs').value) get('qSpecs').value=item.specs;
+  if (!get('qUnit').value) get('qUnit').value=item.unit;
+});
+function quoteFields() {
+  const fields={
+    date:get('qDate').value||today(), enquiry:get('qEnquiry').value.trim(), category:get('qCategory').value.trim(),
+    item:get('qItem').value.trim(), specs:get('qSpecs').value.trim(), qty:numberValue('qQty'), unit:get('qUnit').value.trim(),
+    vendor:get('qVendor').value.trim(), rate:numberValue('qRate'), gst:radioValue('gst'), via:radioValue('via'),
+    terms:get('qTerms').value.trim(), status:get('qStatus').value, file:get('qFile').value,
+  };
+  if (fields.status==='Purchased') {
+    fields.finalRate=numberValue('qFinal');
+    fields.purchaseDate=get('qBoughtOn').value;
+    fields.billFile=get('qBill').value;
+  } else if (editing && norm(editing.status)==='purchased') {
+    fields.finalRate=null;fields.purchaseDate='';
+  }
+  return fields;
+}
+// Keep the Vendors and Enquiries tabs complete: add a row for a name used for the first time.
+function companionChanges(fields) {
+  const changes=[];
+  if (fields.vendor && !db.vendors.some(v=>norm(v.name)===norm(fields.vendor)))
+    changes.push(putChange('vendors',null,{name:fields.vendor}));
+  if (fields.enquiry && !db.enquiries.some(e=>norm(e.name)===norm(fields.enquiry)))
+    changes.push(putChange('enquiries',null,{name:fields.enquiry,started:fields.date,status:'Comparing quotes'}));
+  return changes;
+}
+get('quoteForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const another=event.submitter?.id==='qAnother';
+  const fields=quoteFields();
+  get('qError').textContent='';
+  if (!fields.item) {get('qError').textContent='Enter the item.';get('qItem').focus();return;}
+  if (!fields.vendor) {get('qError').textContent='Enter the vendor.';get('qVendor').focus();return;}
+  for (const [id,name] of [['qRate','rate'],['qQty','quantity'],['qFinal','final rate']]) {
+    const value=numberValue(id);
+    if (value!==null && (!Number.isFinite(value) || value<0)) {get('qError').textContent='Check the '+name+'.';get(id).focus();return;}
+  }
+  const change=putChange('quotes',editing,fields);
+  const changes=[...companionChanges(fields),...(change?[change]:[])];
+  if (changes.length && !userChanges(changes)) return;
+  if (!another) {get('quoteDialog').close();return;}
+  // Same enquiry and item; the next vendor's rate.
+  editing=null;
+  for (const id of ['qVendor','qRate','qTerms']) get(id).value='';
+  setRadio('via','');
+  get('qStatus').value='Quoted';
+  fileOptions('qFile','');
+  quoteUpdated();
+  get('qSaved').textContent='Saved '+fields.vendor+'. Enter the next vendor’s rate.';
+  get('qVendor').focus();
+});
+get('qDelete').onclick=()=>{
+  if (!editing || !confirm('Delete this quotation from '+(editing.vendor||'this vendor')+'? The PDF stays in OneDrive.')) return;
+  if (userChanges([{type:'delete',sheet:'quotes',id:editing.id,before:{item:editing.item,vendor:editing.vendor}}])) get('quoteDialog').close();
+};
+
+// ---------------------------------------------------------------------------
+// Mark as purchased
+// ---------------------------------------------------------------------------
+let buying=null;
+function openBuy(itemKey,enquiry) {
+  let pool=db.quotes.filter(q=>(!enquiry||norm(q.enquiry)===norm(enquiry)) && (!itemKey||norm(q.item)===norm(itemKey)) && !blank(q.rate));
+  if (!pool.length) {status('Enter at least one vendor’s rate first.');return;}
+  // The latest quote of each vendor for each item.
+  const latest=new Map();
+  for (const q of pool.slice().sort(byDateDesc)) {
+    const key=norm(q.item)+'|'+norm(q.vendor);
+    if (!latest.has(key)) latest.set(key,q);
+  }
+  pool=[...latest.values()].sort((a,b)=>norm(a.item).localeCompare(norm(b.item))||unitPrice(a)-unitPrice(b));
+  buying={enquiry,itemKey,pool};
+  const itemKeys=[...new Set(pool.map(q=>norm(q.item)))];
+  get('bItemWrap').hidden=itemKeys.length<2;
+  get('bWhat').textContent=itemKeys.length<2?pool[0].item+(enquiry?' · '+enquiry:''):enquiry||'';
+  // Start with an item that isn't bought yet.
+  const notBought=itemKeys.find(k=>!pool.some(q=>norm(q.item)===k&&norm(q.status)==='purchased'))||itemKeys[0];
+  get('bItem').innerHTML=itemKeys.map(k=>{
+    const q=pool.find(x=>norm(x.item)===k), done=pool.some(x=>norm(x.item)===k&&norm(x.status)==='purchased');
+    return '<option value="'+esc(k)+'">'+esc(q.item+(done?' (bought)':''))+'</option>';
+  }).join('');
+  get('bItem').value=notBought;
+  get('bError').textContent='';
+  buyItemChosen();
+  get('buyDialog').showModal();
+  get('bTitle').focus();
+}
+function buyItemChosen() {
+  const key=get('bItem').value;
+  const list=buying.pool.filter(q=>norm(q.item)===key).sort((a,b)=>unitPrice(a)-unitPrice(b));
+  const lowest=list.filter(usable)[0]||list[0];
+  const current=list.find(q=>norm(q.status)==='purchased')||lowest;
+  get('bChoices').innerHTML=list.map(q=>'<label class="choice"><input type="radio" name="buyFrom" value="'+esc(q.id)+'"'+(q===current?' checked':'')+'>'+
+    '<span class="grow"><span style="display:block;font-weight:600">'+esc(q.vendor)+(q===lowest&&list.length>1?' <span class="tag-low" style="display:inline">· lowest</span>':'')+'</span>'+
+    '<span class="tiny muted">'+esc(['quoted '+shortDate(q.date),q.gst==='Incl.'?'GST incl.':gstRate(q.gst)?'+'+q.gst+' GST':'',norm(q.status)==='rejected'?'rejected':''].filter(Boolean).join(' · '))+'</span></span>'+
+    '<span class="num" style="font-weight:700">'+money(q.rate)+'</span></label>').join('');
+  get('bDate').value=current?.purchaseDate||today();
+  get('bFinal').value=current?.finalRate??current?.rate??'';
+  fileOptions('bBill',current?.billFile||'');
+  buyUpdated();
+}
+get('bItem').addEventListener('change',buyItemChosen);
+function buyChoice() {return buying?.pool.find(q=>q.id===radioValue('buyFrom'));}
+function buyUpdated() {
+  const q=buyChoice(), final=numberValue('bFinal');
+  if (!q || final===null || !Number.isFinite(final)) {get('bDiff').textContent='';return;}
+  const diff=Number(q.rate)-final, qty=blank(q.qty)?1:Number(q.qty);
+  const total=totalOf({...q,rate:final});
+  get('bDiff').innerHTML=(diff>0?'<span class="lowest">'+money(diff)+' less than the quote</span> · ':diff<0?money(-diff)+' more than the quote · ':'')+
+    '<span class="muted">total for '+inr.format(qty)+': '+money(total)+(gstRate(q.gst)?' incl. '+esc(q.gst)+' GST':'')+'</span>';
+}
+get('bChoices').addEventListener('change',()=>{const q=buyChoice();if (q) {get('bFinal').value=q.finalRate??q.rate??'';buyUpdated();}});
+get('bFinal').addEventListener('input',buyUpdated);
+get('buyForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const q=buyChoice(), final=numberValue('bFinal');
+  if (!q) {get('bError').textContent='Choose the vendor you bought from.';return;}
+  if (final===null || !Number.isFinite(final) || final<0) {get('bError').textContent='Enter the final rate.';get('bFinal').focus();return;}
+  const changes=[putChange('quotes',q,{status:'Purchased',finalRate:final,purchaseDate:get('bDate').value||today(),billFile:get('bBill').value})];
+  for (const other of db.quotes) {
+    if (other===q || norm(other.item)!==norm(q.item) || norm(other.enquiry)!==norm(q.enquiry)) continue;
+    if (['purchased','enquired','quoted',''].includes(norm(other.status)))
+      changes.push(putChange('quotes',other,{status:'Not selected',...(norm(other.status)==='purchased'?{finalRate:null,purchaseDate:''}:{})}));
+  }
+  if (userChanges(changes.filter(Boolean))) {get('buyDialog').close();status('Saved: bought '+q.item+' from '+q.vendor+' at '+money(final)+'.');}
+});
+
+// ---------------------------------------------------------------------------
+// Vendor and enquiry windows
+// ---------------------------------------------------------------------------
+let editingVendor=null, editingEnquiry=null;
+function openVendor(name) {
+  editingVendor=name?db.vendors.find(v=>norm(v.name)===norm(name))||{name,isNew:true}:null;
+  const v=editingVendor||{};
+  get('vTitle').textContent=v.name?'Vendor details':'New vendor';
+  const fields={vName:'name',vContact:'contact',vPhone:'phone',vEmail:'email',vGstin:'gstin',vAddress:'address',vSupplies:'supplies',vNotes:'notes'};
+  for (const [id,key] of Object.entries(fields)) get(id).value=v[key]??'';
+  get('vError').textContent='';
+  get('vendorDialog').showModal();
+  (v.name?get('vContact'):get('vName')).focus();
+}
+get('vendorForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const fields={name:get('vName').value.trim(),contact:get('vContact').value.trim(),phone:get('vPhone').value.trim(),email:get('vEmail').value.trim(),
+    gstin:get('vGstin').value.trim().toUpperCase(),address:get('vAddress').value.trim(),supplies:get('vSupplies').value.trim(),notes:get('vNotes').value.trim()};
+  if (!fields.name) {get('vError').textContent='Enter the vendor’s name.';return;}
+  const record=editingVendor&&!editingVendor.isNew?editingVendor:null;
+  const oldName=editingVendor?.name;
+  if (!record && db.vendors.some(v=>norm(v.name)===norm(fields.name))) {get('vError').textContent='This vendor is already in the list.';return;}
+  const changes=[putChange('vendors',record,fields)];
+  // A new spelling of the name also changes the vendor's quotations.
+  if (oldName && oldName!==fields.name)
+    for (const q of db.quotes) if (norm(q.vendor)===norm(oldName)) changes.push(putChange('quotes',q,{vendor:fields.name}));
+  if (userChanges(changes.filter(Boolean))) {
+    get('vendorDialog').close();
+    if (oldName && norm(oldName)!==norm(fields.name)) location.hash='#/vendor/'+enc(norm(fields.name));
+  }
+});
+function openEnquiry(name) {
+  editingEnquiry=name?db.enquiries.find(e=>norm(e.name)===norm(name))||{name,isNew:true}:null;
+  const e=editingEnquiry||{};
+  const entry=name?enquiries().find(x=>x.key===norm(name)):null;
+  get('eTitle').textContent=e.name?'Edit enquiry':'New enquiry';
+  get('eName').value=e.name??'';
+  get('eStarted').value=e.started||entry?.started||today();
+  const statusValue=e.status||entry?.status||'Open';
+  if (![...get('eStatus').options].some(o=>o.value===statusValue)) get('eStatus').insertAdjacentHTML('beforeend','<option>'+esc(statusValue)+'</option>');
+  get('eStatus').value=statusValue;
+  get('eNotes').value=e.notes??'';
+  get('eError').textContent='';
+  get('enquiryDialog').showModal();
+  (e.name?get('eNotes'):get('eName')).focus();
+}
+get('enquiryForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const fields={name:get('eName').value.trim(),started:get('eStarted').value,status:get('eStatus').value,notes:get('eNotes').value.trim()};
+  if (!fields.name) {get('eError').textContent='Enter a name for the enquiry.';return;}
+  const record=editingEnquiry&&!editingEnquiry.isNew?editingEnquiry:null;
+  const oldName=editingEnquiry?.name;
+  if (!record && db.enquiries.some(e=>norm(e.name)===norm(fields.name))) {get('eError').textContent='There is already an enquiry with this name.';return;}
+  const changes=[putChange('enquiries',record,fields)];
+  if (oldName && oldName!==fields.name)
+    for (const q of db.quotes) if (norm(q.enquiry)===norm(oldName)) changes.push(putChange('quotes',q,{enquiry:fields.name}));
+  if (userChanges(changes.filter(Boolean))) {
+    get('enquiryDialog').close();
+    location.hash='#/enquiry/'+enc(norm(fields.name));
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Linking a folder file to a quotation
+// ---------------------------------------------------------------------------
+let linking=null;
+function openLink(name) {
+  linking=name;
+  get('lFile').innerHTML='File: <b>'+esc(name)+'</b>';
+  get('lSearch').value='';
+  get('lError').textContent='';
+  linkChoices();
+  get('linkDialog').showModal();
+  get('lSearch').focus();
+}
+function linkChoices() {
+  const words=norm(get('lSearch').value).split(' ').filter(Boolean);
+  const list=db.quotes.filter(q=>words.every(w=>norm([q.vendor,q.item,q.enquiry,q.date].join(' ')).includes(w)))
+    .sort((a,b)=>Number(Boolean(a.file))-Number(Boolean(b.file))||byDateDesc(a,b)).slice(0,40);
+  get('lChoices').innerHTML=list.map(q=>'<label class="choice"><input type="radio" name="linkTo" value="'+esc(q.id)+'"><span class="grow"><span style="display:block;font-weight:600">'+esc(q.vendor)+' · '+esc(q.item)+'</span>'+
+    '<span class="tiny muted">'+esc([showDate(q.date),q.enquiry,q.file?'has '+q.file:'no file yet'].filter(Boolean).join(' · '))+'</span></span><span class="num small">'+money(q.rate)+'</span></label>').join('')
+    ||'<p class="muted small">No quotations match.</p>';
+}
+get('lSearch').addEventListener('input',linkChoices);
+get('linkForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const q=db.quotes.find(x=>x.id===radioValue('linkTo'));
+  if (!q) {get('lError').textContent='Choose a quotation, or start a new one with this file.';return;}
+  if (q.file && !confirm('This quotation already has '+q.file+'. Replace it with '+linking+'?')) return;
+  const change=putChange('quotes',q,{file:linking});
+  if (!change || userChanges([change])) get('linkDialog').close();
+});
+get('lNew').onclick=()=>{get('linkDialog').close();openQuote(null,{file:linking});};
+
+// ---------------------------------------------------------------------------
+// Files: upload from the device (queued, so it also works without internet)
+// ---------------------------------------------------------------------------
+let fileTarget=null;
+const safeName=text=>String(text).replace(/[\\/:*?"<>|#%{}~&]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+function plannedName(original,kind) {
+  const ext=(/\.([a-z0-9]{1,5})$/i.exec(original)?.[1]||'pdf').toLowerCase();
+  let stem;
+  if (kind==='folder') stem=safeName(original.replace(/\.[^.]+$/,''))||'Quotation';
+  else if (kind==='buy') {const q=buyChoice();stem=safeName(['Bill',q?.vendor,q?.item,get('bDate').value||today()].filter(Boolean).join(' - '));}
+  else stem=safeName([kind==='bill'?'Bill':'',get('qVendor').value,get('qItem').value,get('qDate').value||today()].filter(Boolean).join(' - '))||'Quotation';
+  const taken=name=>folderFiles.some(f=>norm(f.name)===norm(name))||uploads.some(u=>norm(u.name)===norm(name));
+  let name=stem+'.'+ext;
+  for (let n=2;taken(name);n++) name=stem+' ('+n+').'+ext;
+  return name;
+}
+async function queueUpload(file,kind) {
+  if (file.size>200*1024*1024) {status('That file is too large (over 200 MB).');return null;}
+  const upload={key:newId('u'),name:plannedName(file.name||'photo.jpg',kind==='bill'&&fileTarget?.select==='bBill'?'buy':kind),blob:file,size:file.size,added:Date.now()};
+  uploads.push(upload);
+  try {await store('readwrite','uploads',uploads);}
+  catch {status('Could not keep the file on this device. Keep the app open until it is uploaded.');}
+  showSyncState();
+  scheduleSync(800);
+  return upload.name;
+}
+async function picked(event) {
+  const file=event.target.files?.[0];
+  event.target.value='';
+  if (!file || !fileTarget) return;
+  const target=fileTarget;
+  const name=await queueUpload(file,target.kind);
+  if (!name) return;
+  if (target.select) {
+    const select=get(target.select);
+    fileOptions(target.select,name);
+    select.dispatchEvent(new Event('input'));
+  } else {status('Uploading '+name+'…');render();}
+}
+get('pickFile').addEventListener('change',picked);
+get('takePhoto').addEventListener('change',picked);
+async function openFileByName(name) {
+  // A file named in Excel that isn't in the list yet: refresh the list once, then open it.
+  const tab=window.open('','_blank');
+  try {
+    await refreshFiles(true);
+    const file=folderFiles.find(f=>norm(f.name)===norm(name));
+    if (file?.webUrl) {if (tab) tab.location=file.webUrl; else location.assign(file.webUrl);render();return;}
+    tab?.close();
+    status('“'+name+'” is not in the OneDrive folder '+folderName()+'. Check the file name in Excel, or put the file in that folder.');
+  } catch(error) {
+    tab?.close();
+    status(error instanceof Offline?'Connect to the internet to open files from OneDrive.':'Could not open the file. '+error.message);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Clicks and typing on the screens
+// ---------------------------------------------------------------------------
+const actions={
+  newQuote:d=>{
+    const preset={item:d.item,enquiry:d.enquiry,vendor:d.vendor};
+    if (!('item' in d||'enquiry' in d||'vendor' in d)) {
+      // The + button: start from the screen that is open.
+      if (route.page==='enquiry'&&route.arg!=='-') preset.enquiry=enquiries().find(e=>e.key===norm(route.arg))?.name;
+      if (route.page==='vendor') preset.vendor=vendors().find(v=>v.key===norm(route.arg))?.name;
+      if (route.page==='item') {const item=items().find(i=>i.key===norm(route.arg));preset.item=item?.key;preset.enquiry=item?.quotes[0]?.enquiry;}
+    }
+    openQuote(null,preset);
+  },
+  editQuote:d=>{const q=db.quotes.find(x=>x.id===d.id);if (q) openQuote(q);},
+  buy:d=>openBuy(d.item||null,d.enquiry||null),
+  category:d=>{itemCategory=d.value;keepScroll=true;render();},
+  newEnquiry:()=>openEnquiry(null),
+  editEnquiry:d=>openEnquiry(d.name),
+  newVendor:()=>openVendor(null),
+  editVendor:d=>openVendor(d.name),
+  linkFile:d=>openLink(d.name),
+  openFile:d=>openFileByName(d.name),
+  refreshFiles:()=>{
+    if (needsSignIn) {status('Sign in to see the files in the OneDrive folder.');return;}
+    status('Getting the file list from OneDrive…');
+    refreshFiles(true).then(()=>{status('File list updated.');render();},
+      error=>status(error instanceof Offline?'Connect to the internet to refresh the file list.':'Could not get the file list. '+error.message));
+  },
+  signIn:()=>signIn('select_account').catch(error=>status('Could not start sign-in. '+error.message)),
+};
+document.addEventListener('click',event=>{
+  const closer=event.target.closest('[data-close]');
+  if (closer) {closer.closest('dialog').close();return;}
+  const upload=event.target.closest('[data-upload],[data-photo]');
+  if (upload) {
+    fileTarget={select:upload.dataset.upload??upload.dataset.photo,kind:upload.dataset.kind};
+    get(upload.hasAttribute('data-photo')?'takePhoto':'pickFile').click();
+    return;
+  }
+  const button=event.target.closest('[data-action]');
+  if (button && actions[button.dataset.action]) {event.preventDefault();actions[button.dataset.action](button.dataset);}
+});
+document.addEventListener('input',event=>{
+  if (event.target.id==='itemSearch') {itemSearch=event.target.value;focusAfter={selector:'#itemSearch',caret:event.target.selectionStart};render();}
+  if (event.target.id==='vendorSearch') {vendorSearch=event.target.value;focusAfter={selector:'#vendorSearch',caret:event.target.selectionStart};render();}
+});
+document.addEventListener('change',event=>{
+  if (event.target.name==='pdfMode') {pdfMode=event.target.value;keepScroll=true;render();}
+});
+addEventListener('hashchange',()=>{
+  parseRoute();
+  render();
+  if (route.view==='pdfs') refreshFiles(false).then(render,()=>{});
+  window.scrollTo(0,0);
+});
+addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if (db && route.view==='items') {keepScroll=true;render();}},200);});
+let resizeTimer=0;
+
+// ---------------------------------------------------------------------------
+// Storage on this device (IndexedDB)
+// ---------------------------------------------------------------------------
+function store(mode,key,value) {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('enquiries-quotations',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('state');
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Storage on this device is busy.'));
+    request.onsuccess=()=>{
+      const database=request.result;
+      try {
+        const transaction=database.transaction('state',mode);
+        const objects=transaction.objectStore('state');
+        const result=mode==='readonly'?objects.get(key):value===undefined?objects.delete(key):objects.put(value,key);
+        transaction.oncomplete=()=>{database.close();resolve(result.result);};
+        transaction.onabort=()=>{database.close();reject(transaction.error);};
+      } catch(error) {database.close();reject(error);}
+    };
+  });
+}
+function savePending() {
+  return store('readwrite','pending',pending).catch(()=>{
+    status('Could not keep your changes on this device. Keep the app open until they reach OneDrive.');
+  });
+}
+async function fingerprint(buffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
+// ---------------------------------------------------------------------------
+// Microsoft sign-in (authorization code flow with PKCE; no passwords or
+// secrets are kept in this app)
+// ---------------------------------------------------------------------------
+const AUTH_KEY='eq-auth', PKCE_KEY='eq-pkce', ACCOUNT_KEY='eq-account', SILENT_KEY='eq-silent-renewal';
+const SCOPES='Files.ReadWrite offline_access';
+const SIGN_IN_LIFETIME=23*3600000;
+class SignInNeeded extends Error {}
+class Offline extends Error {}
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const base64url=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const randomText=length=>base64url(crypto.getRandomValues(new Uint8Array(length)));
+async function net(url,options) {
+  try {return await fetch(url,options);}
+  catch {throw new Offline('No connection to OneDrive.');}
+}
+async function signIn(prompt) {
+  const verifier=randomText(48), state=randomText(16);
+  localStorage.setItem(PKCE_KEY,JSON.stringify({verifier,state,silent:prompt==='none',hash:location.hash}));
+  const challenge=base64url(await crypto.subtle.digest('SHA-256',utf8.encode(verifier)));
+  const query=new URLSearchParams({client_id:CONFIG.CLIENT_ID,response_type:'code',redirect_uri:redirectUri(),
+    response_mode:'query',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'});
+  if (prompt) query.set('prompt',prompt);
+  location.assign(CONFIG.AUTHORITY+'/authorize?'+query);
+}
+// Microsoft limits sign-ins for web apps to 24 hours. When the app opens after that,
+// it renews the sign-in without asking if the browser is still signed in to Microsoft.
+async function renewSignInSilently() {
+  if (!localStorage.getItem(ACCOUNT_KEY) || !navigator.onLine) return false;
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (tokens && Date.now()-(tokens.signedInAt??0)<SIGN_IN_LIFETIME) return false;
+  if (Date.now()-Number(localStorage.getItem(SILENT_KEY)||0)<10*60000) return false;
+  try {await fetch(CONFIG.AUTHORITY+'/authorize',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(5000)});}
+  catch {return false;}
+  localStorage.setItem(SILENT_KEY,String(Date.now()));
+  await signIn('none');
+  return true;
+}
+async function finishSignIn() {
+  const query=new URLSearchParams(location.search);
+  if (!query.has('code') && !query.has('error')) return;
+  const saved=JSON.parse(localStorage.getItem(PKCE_KEY)||'null');
+  history.replaceState(null,'',redirectUri()+(saved?.hash||''));
+  localStorage.removeItem(PKCE_KEY);
+  if (query.has('error') && saved?.silent) throw new Error('Sign in again to sync with OneDrive. Your changes are kept on this device.');
+  if (query.has('error')) throw new Error('Sign-in was not completed. '+(query.get('error_description')||query.get('error')));
+  if (!saved || saved.state!==query.get('state')) throw new Error('Sign-in could not be verified. Please sign in again.');
+  await tokenRequest({grant_type:'authorization_code',code:query.get('code'),redirect_uri:redirectUri(),code_verifier:saved.verifier});
+}
+async function tokenRequest(fields) {
+  const response=await net(CONFIG.AUTHORITY+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:CONFIG.CLIENT_ID,scope:SCOPES,...fields})});
+  const data=await response.json().catch(()=>({}));
+  if (!response.ok) {
+    const error=new Error(data.error_description||'Microsoft sign-in failed.');
+    error.code=data.error;
+    throw error;
+  }
+  const previous=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  const tokens={access:data.access_token,expires:Date.now()+(Number(data.expires_in)-120)*1000,refresh:data.refresh_token??fields.refresh_token,
+    signedInAt:fields.grant_type==='authorization_code'?Date.now():previous?.signedInAt??0};
+  localStorage.setItem(AUTH_KEY,JSON.stringify(tokens));
+  localStorage.setItem(ACCOUNT_KEY,'1');
+  return tokens;
+}
+async function accessToken() {
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (!tokens) throw new SignInNeeded('Sign in to sync with OneDrive.');
+  if (tokens.access && tokens.expires>Date.now()) return tokens.access;
+  if (!tokens.refresh) throw new SignInNeeded('Sign in again to sync with OneDrive.');
+  try {return (await tokenRequest({grant_type:'refresh_token',refresh_token:tokens.refresh})).access;}
+  catch(error) {
+    if (error instanceof Offline) throw error;
+    localStorage.removeItem(AUTH_KEY);
+    throw new SignInNeeded('Your Microsoft sign-in has expired. Sign in again to sync.');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// OneDrive (Microsoft Graph)
+// ---------------------------------------------------------------------------
+async function graph(path,options={},retry=true) {
+  const token=await accessToken();
+  const url=/^https?:/.test(path)?path:CONFIG.GRAPH+path;
+  const response=await net(url,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
+  if (response.status===401 && retry) {
+    const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+    if (tokens) localStorage.setItem(AUTH_KEY,JSON.stringify({...tokens,access:null}));
+    return graph(path,options,false);
+  }
+  return response;
+}
+async function graphError(response) {
+  const data=await response.json().catch(()=>({}));
+  const error=new Error(data.error?.message||'OneDrive answered with error '+response.status+'.');
+  error.status=response.status;
+  return error;
+}
+const filePath=()=>String(CONFIG.FILE_PATH||'').split('/').filter(Boolean).map(enc).join('/');
+async function remoteItem() {
+  if (base?.itemId) {
+    const response=await graph('/me/drive/items/'+enc(base.itemId));
+    if (response.ok) return response.json();
+    if (response.status!==404) throw await graphError(response);
+  }
+  const response=await graph('/me/drive/root:/'+filePath());
+  if (response.ok) return response.json();
+  if (response.status!==404) throw await graphError(response);
+  // No workbook yet: make an empty one (OneDrive creates the folder too).
+  const created=await graph('/me/drive/root:/'+filePath()+':/content?@microsoft.graph.conflictBehavior=fail',
+    {method:'PUT',headers:{'Content-Type':excelType},body:EQXlsx.write({quotes:[],vendors:[],enquiries:[]})});
+  if (!created.ok && created.status!==409) throw await graphError(created);
+  const again=await graph('/me/drive/root:/'+filePath());
+  if (!again.ok) throw await graphError(again);
+  return again.json();
+}
+async function download(item) {
+  const url=item['@microsoft.graph.downloadUrl'];
+  const response=url?await net(url):await graph('/me/drive/items/'+enc(item.id)+'/content');
+  if (!response.ok) throw await graphError(response);
+  return response.arrayBuffer();
+}
+let filesAt=0;
+async function refreshFiles(force) {
+  if (!base?.parentId || needsSignIn || !CONFIG.CLIENT_ID) return;
+  if (!force && Date.now()-filesAt<120000) return;
+  let path='/me/drive/items/'+enc(base.parentId)+'/children?$top=200&$select=id,name,size,file,folder,webUrl,lastModifiedDateTime';
+  const found=[];
+  while (path) {
+    const response=await graph(path);
+    if (!response.ok) throw await graphError(response);
+    const data=await response.json();
+    found.push(...data.value);
+    path=data['@odata.nextLink'];
+  }
+  folderFiles=found.filter(f=>f.file && f.id!==base.itemId && !f.name.startsWith('~$'))
+    .map(f=>({id:f.id,name:f.name,size:f.size||0,webUrl:f.webUrl,modified:f.lastModifiedDateTime||''}));
+  filesAt=Date.now();
+  store('readwrite','files',folderFiles).catch(()=>{});
+}
+async function uploadFiles() {
+  // Files picked on this device go into the workbook's folder before the workbook is saved,
+  // so a file OneDrive had to rename is saved under its final name.
+  while (uploads.length) {
+    const upload=uploads[0];
+    status('Uploading '+upload.name+'…');
+    const response=await graph('/me/drive/items/'+enc(base.parentId)+':/'+enc(upload.name)+':/content?@microsoft.graph.conflictBehavior=rename',
+      {method:'PUT',headers:{'Content-Type':upload.blob.type||'application/octet-stream'},body:upload.blob});
+    if (!response.ok) throw await graphError(response);
+    const result=await response.json();
+    if (result.name && result.name!==upload.name) {
+      const changes=db.quotes.flatMap(q=>[norm(q.file)===norm(upload.name)?putChange('quotes',q,{file:result.name}):null,
+        norm(q.billFile)===norm(upload.name)?putChange('quotes',q,{billFile:result.name}):null]).filter(Boolean);
+      for (const change of changes) applyChange(change);
+      pending.push(...changes);
+      await savePending();
+    }
+    folderFiles.push({id:result.id,name:result.name,size:result.size||upload.size,webUrl:result.webUrl,modified:result.lastModifiedDateTime||new Date().toISOString()});
+    uploads.shift();
+    await store('readwrite','uploads',uploads);
+    filesAt=0;
+  }
+}
+const localDay=()=>today();
+let backupWarning='';
+async function dailyBackup(item) {
+  const day=localDay();
+  const folder=item.parentReference?.id;
+  if (base.backupDay===day || !folder || !CONFIG.BACKUP_FOLDER) return;
+  try {
+    const created=await graph('/me/drive/items/'+enc(folder)+'/children',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:CONFIG.BACKUP_FOLDER,folder:{},'@microsoft.graph.conflictBehavior':'fail'})});
+    if (!created.ok && created.status!==409) throw await graphError(created);
+    const name=base.name.replace(/\.xlsx$/i,'')+' - Backup '+day+'.xlsx';
+    const saved=await graph('/me/drive/items/'+enc(folder)+':/'+enc(CONFIG.BACKUP_FOLDER)+'/'+enc(name)+':/content?@microsoft.graph.conflictBehavior=fail',
+      {method:'PUT',headers:{'Content-Type':excelType},body:base.bytes});
+    if (!saved.ok && saved.status!==409) throw await graphError(saved);
+    base.backupDay=day;
+    backupWarning='';
+  } catch(error) {
+    if (error instanceof Offline || error instanceof SignInNeeded) throw error;
+    backupWarning=' Today’s backup copy could not be made: '+error.message;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sync: get the latest copy, apply this device's changes, save with a check
+// that nobody else saved in between (If-Match), and repeat if they did.
+// ---------------------------------------------------------------------------
+let syncing=false, syncAgain=false, syncTimer=0, lastSync=0;
+let needsSignIn=true, offline=false, syncProblem='';
+function scheduleSync(delay=0) {clearTimeout(syncTimer);syncTimer=setTimeout(sync,delay);}
+async function sync() {
+  if (!CONFIG.CLIENT_ID || needsSignIn) {showSyncState();return;}
+  if (syncing) {syncAgain=true;return;}
+  syncing=true;syncAgain=false;
+  showSyncState();
+  const skipped=[];
+  let saved=false, refreshed=false, opened=false, uploaded=uploads.length;
+  try {
+    let unconfirmed=await store('readonly','unconfirmed').catch(()=>null);
+    for (let attempt=0;;attempt++) {
+      const item=await remoteItem();
+      offline=false;
+      if (unconfirmed && base && item.id===base.itemId && item.cTag===base.cTag) {
+        unconfirmed=null;
+        await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      }
+      if (!base || item.id!==base.itemId || item.cTag!==base.cTag) {
+        if (!base) status('Opening '+item.name+' from OneDrive…');
+        const bytes=await download(item);
+        if (unconfirmed) {
+          // OneDrive's copy is exactly what this device uploaded: those changes are already in it.
+          if (await fingerprint(bytes)===unconfirmed.hash) {pending=pending.slice(unconfirmed.count);saved=true;await savePending();}
+          unconfirmed=null;
+          await store('readwrite','unconfirmed',undefined).catch(()=>{});
+        }
+        await withRebuildLock(async()=>{
+          const previous=base;
+          opened=!previous;refreshed=Boolean(previous);
+          base={itemId:item.id,parentId:item.parentReference?.id,name:item.name,eTag:item.eTag,cTag:item.cTag,bytes,backupDay:previous?.backupDay};
+          try {
+            const result=await rebuild(bytes,pending);
+            pending=result.kept;
+            skipped.push(...result.skipped);
+          } catch(error) {base=previous;throw error;}
+          await store('readwrite','base',base);
+          await savePending();
+        });
+      } else if (item.eTag!==base.eTag) {
+        base.eTag=item.eTag;
+        await store('readwrite','base',base);
+      }
+      if (uploads.length) {await withRebuildLock(uploadFiles);render();}
+      if (!pending.length) break;
+      status('Saving to OneDrive…');
+      let bytes, count;
+      await withRebuildLock(async()=>{bytes=exportWorkbook();count=pending.length;});
+      await dailyBackup(item);
+      unconfirmed={hash:await fingerprint(bytes),count};
+      await store('readwrite','unconfirmed',unconfirmed).catch(()=>{});
+      const response=await graph('/me/drive/items/'+enc(base.itemId)+'/content',
+        {method:'PUT',headers:{'If-Match':base.eTag,'Content-Type':excelType},body:bytes});
+      if (!response.ok) {unconfirmed=null;await store('readwrite','unconfirmed',undefined).catch(()=>{});}
+      if (response.status===412 && attempt<4) continue;   // another device saved first: get its copy and try again
+      if (!response.ok) throw await graphError(response);
+      const result=await response.json();
+      base={...base,eTag:result.eTag,cTag:result.cTag,bytes:bytes.buffer};
+      pending=pending.slice(count);
+      saved=true;
+      await store('readwrite','base',base);
+      await savePending();
+      unconfirmed=null;
+      await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      if (!pending.length) break;
+    }
+    await refreshFiles(opened||Boolean(uploaded)||route.view==='pdfs').catch(error=>{if (error instanceof Offline||error instanceof SignInNeeded) throw error;});
+    render();
+    syncProblem='';
+    const tabs=db?.otherTabs?.length?' Note: the tab'+(db.otherTabs.length>1?'s ':' ')+db.otherTabs.map(t=>'“'+t+'”').join(', ')+' in the Excel file '+(db.otherTabs.length>1?'are':'is')+' not kept when the app saves. Keep other notes in a separate file.':'';
+    const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    if (skipped.length) status('Synced. Not applied, because it was changed or removed on another device: '+skipped.join('; ')+'.'+tabs);
+    else if (opened) status('Opened '+base.name+' from OneDrive.'+backupWarning+tabs);
+    else if (saved||uploaded) status('Saved to OneDrive at '+time+'.'+backupWarning+tabs);
+    else if (refreshed) status('Updated with changes from another device at '+time+'.'+tabs);
+    else if (/^(Uploading|Saving|Opening|Connecting)/.test(get('status').textContent)) status(tabs.trim());
+  } catch(error) {
+    if (error instanceof SignInNeeded) {needsSignIn=true;status(error.message+(pending.length||uploads.length?' Your changes are kept on this device.':''));render();}
+    else if (error instanceof Offline) {
+      offline=true;
+      status(pending.length||uploads.length?'Offline. Your changes are kept on this device and will be saved to OneDrive when you are back online.'
+        :base?'Offline. Showing the copy kept on this device.':'Offline. Connect to the internet to open the workbook the first time.');
+    } else if (error.status===423) {
+      syncProblem='locked';
+      status('OneDrive says the Excel file is locked, probably because it is open in Excel. Close it there; the app will try again.');
+    } else {
+      syncProblem=error.message;
+      status('Could not sync with OneDrive. '+error.message+(pending.length||uploads.length?' Your changes are kept on this device.':''));
+    }
+  } finally {
+    syncing=false;
+    lastSync=Date.now();
+    showSyncState();
+    if (syncAgain) scheduleSync(500);
+  }
+}
+function showSyncState() {
+  const badge=get('fileState');
+  const count=pending.length+uploads.length;
+  const waiting=count+' change'+(count===1?'':'s');
+  let state='', text='';
+  if (!CONFIG.CLIENT_ID) [state,text]=['error','Setup needed'];
+  else if (syncing) [state,text]=['saving','Syncing…'];
+  else if (needsSignIn) [state,text]=['signin',count?waiting+' not synced':'Not signed in'];
+  else if (offline) [state,text]=['offline','Offline'+(count?' · '+waiting+' waiting':'')];
+  else if (syncProblem) [state,text]=['error',count?waiting+' not synced':'Sync problem'];
+  else if (count) [state,text]=['pending',waiting+' not synced'];
+  else if (base) [state,text]=['updated',matchMedia('(max-width:520px)').matches?'Saved':'Saved to OneDrive'];
+  badge.dataset.state=state;
+  badge.hidden=!state;
+  badge.textContent=text;
+  badge.title=base?.name??'';
+  get('syncNow').hidden=syncing||needsSignIn||!CONFIG.CLIENT_ID||!(count||offline||syncProblem);
+  get('signIn').hidden=!needsSignIn||!CONFIG.CLIENT_ID||!db;
+  get('signOut').hidden=needsSignIn||!CONFIG.CLIENT_ID;
+}
+get('syncNow').onclick=()=>sync();
+get('signIn').onclick=()=>actions.signIn();
+get('signOut').onclick=async()=>{
+  const count=pending.length+uploads.length;
+  if (count && !confirm(count+' change'+(count===1?' has':'s have')+' not reached OneDrive yet. They stay on this device and are saved after you sign in again. Sign out?')) return;
+  localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(ACCOUNT_KEY);
+  needsSignIn=true;
+  if (!count) {
+    await store('readwrite','base',undefined).catch(()=>{});
+    await store('readwrite','files',undefined).catch(()=>{});
+    base=null;db=null;folderFiles=[];
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  }
+  render();
+  showSyncState();
+  status(count?'Signed out. Your unsynced changes are kept on this device.':'Signed out. The workbook copy was removed from this device.');
+};
+addEventListener('online',()=>{offline=false;scheduleSync(0);});
+addEventListener('offline',()=>{offline=true;showSyncState();});
+document.addEventListener('visibilitychange',()=>{if (document.visibilityState==='visible' && Date.now()-lastSync>30000) scheduleSync(0);});
+setInterval(()=>{
+  if (document.visibilityState!=='visible'||syncing||needsSignIn) return;
+  if (pending.length||uploads.length||Date.now()-lastSync>5*60000) sync();
+},30000);
+
+async function start() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  parseRoute();
+  if (!CONFIG.CLIENT_ID) {showSyncState();status('');render();return;}
+  let signInMessage='';
+  try {await finishSignIn();} catch(error) {signInMessage=error.message;}
+  parseRoute();
+  if (!signInMessage && await renewSignInSilently()) {status('Renewing your Microsoft sign-in…');return;}
+  needsSignIn=!localStorage.getItem(AUTH_KEY);
+  try {
+    base=await store('readonly','base')??null;
+    pending=await store('readonly','pending')??[];
+    uploads=await store('readonly','uploads')??[];
+    folderFiles=await store('readonly','files')??[];
+  } catch {}
+  if (base) {
+    try {
+      const result=await withRebuildLock(()=>rebuild(base.bytes,pending));
+      pending=result.kept;
+      status(result.skipped.length?'Some changes kept on this device could not be applied: '+result.skipped.join('; ')+'.'
+        :pending.length?'Opened the copy kept on this device with '+pending.length+' unsynced change'+(pending.length===1?'':'s')+'.':'');
+    } catch(error) {base=null;status('The copy kept on this device could not be opened. '+error.message);}
+  } else status(needsSignIn?'':'Connecting to OneDrive…');
+  if (signInMessage) status(signInMessage);
+  render();
+  showSyncState();
+  if (!needsSignIn) sync();
+}
+start();
+</script>
+</html>
