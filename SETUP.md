@@ -16,6 +16,10 @@ The steps must be done in this order, because each step needs something from the
 
 ## Step 1. Give the app a web address (GitHub Pages)
 
+> **Done (18 Dec 2026):** the repository https://github.com/bksrinivasvizag/enquiries-quotations exists with the app
+> uploaded and Pages turned on. The app is at https://bksrinivasvizag.github.io/enquiries-quotations/ .
+> Go straight to Step 2; the rest of Step 1 is kept for reference.
+
 1. Sign in at https://github.com and click **New repository**.
 2. Name it `enquiries-quotations`. Choose **Public** (free Pages needs public). Click **Create repository**.
    - Only the app's code becomes public. It contains no passwords, quotations or rates.
@@ -46,6 +50,10 @@ You don't need a client secret or certificate. The app never uses one.
 (The ledger's registration is kept separate, so each app asks for and gets its own permission.)
 
 ## Step 3. Put the ID in the app and upload it
+
+> The app files are already uploaded. Only `config.js` needs the ID: on GitHub open `config.js`, click the
+> pencil (**Edit**), paste the ID between the quotes, click **Commit changes**, and wait 1–2 minutes.
+> (Or send the ID to Claude, which will do it.) Points 2–3 below are only for uploading the whole app again.
 
 1. Open `config.js` in this folder with Notepad. Paste the ID between the quotes:
 
